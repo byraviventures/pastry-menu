@@ -15,6 +15,16 @@ import React, { useMemo, useState } from "react";
 
 /* Minimal Cloud Kitchen Page (client component) */
 
+type CartLine = {
+  key: string;          // unique key for product + variant + addons
+  item: any;            // original menu item
+  variantId: string;
+  variantLabel?: string;
+  addons: any[];        // selected addon objects
+  qty: number;
+  unitTotal: number;    // price for ONE item with its addons/variant
+};
+
 const MENU = [
   { id: "cat_Tiramisu", name: "Tiramisu", items: [
     { id: "Classic Tiramisu", name: "Classic Tiramisu", available: true, desc: "Layers of espresso-soaked savoiardi and creamy, rich mascarpone, dusted with cocoa.", veg: true, price: 300,
@@ -235,63 +245,228 @@ function DishCard({
   );
 }
 
-
 function CartDrawer({
-  open, onClose, cart, setCart, onCheckout
-}:{
-  open:boolean; onClose:()=>void; cart:any[]; setCart:(fn:any)=>void; onCheckout:()=>void
+  open,
+  onClose,
+  cart,
+  setCart,
+  onCheckout,
+}: {
+  open: boolean;
+  onClose: () => void;
+  cart: any[];
+  setCart: (fn: any) => void;
+  onCheckout: () => void;
 }) {
-  const subtotal = cart.reduce((s, it)=> s + it.total * it.qty, 0);
-  const updateQty = (idx:number, delta:number)=>{
-    setCart((prev:any[])=>{
-      const copy = [...prev];
-      copy[idx].qty = Math.max(1, copy[idx].qty + delta);
-      return copy;
-    });
+  // 💰 use unit price * qty
+  const subtotal = cart.reduce((s, it) => s + it.total * it.qty, 0);
+
+  const canCheckout = cart.length > 0;
+
+  const [promo, setPromo] = useState("");
+  const [promoStatus, setPromoStatus] = useState<string | null>(null);
+  const [discount, setDiscount] = useState(0);
+
+  // ✅ total after discount
+  const total = Math.max(0, subtotal - discount);
+
+  // ✅ promo-code logic
+  const applyPromo = () => {
+    const code = promo.trim().toUpperCase();
+    if (!code) {
+      setPromoStatus("Enter a promo code.");
+      setDiscount(0);
+      return;
+    }
+
+    if (code === "BRULEE50") {
+      // flat ₹50 off
+      setDiscount(50);
+      setPromoStatus("BRULEE50 applied: ₹50 off.");
+    } else if (code === "BRULEE10") {
+      // 10% off subtotal
+      const d = Math.round(subtotal * 0.1);
+      setDiscount(d);
+      setPromoStatus("BRULEE10 applied: 10% off.");
+    } else {
+      setDiscount(0);
+      setPromoStatus("Invalid or expired code.");
+    }
   };
+
+  // 🔁 change quantity or remove if hits 0
+  const updateQty = (lineKey: string, delta: number) => {
+    setCart((prev: any[]) =>
+      prev
+        .map((line) =>
+          line.lineKey === lineKey ? { ...line, qty: line.qty + delta } : line
+        )
+        .filter((line) => line.qty > 0) // remove if qty <= 0
+    );
+  };
+
+  const removeLine = (lineKey: string) => {
+    setCart((prev: any[]) => prev.filter((line) => line.lineKey !== lineKey));
+  };
+
   return (
     <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}>
-      <div className={`absolute inset-0 bg-brand/30 transition ${open ? "opacity-100":"opacity-0"}`} onClick={onClose} />
-      <div className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#721113]/80 backdrop-blur border-b border-gray-200 shadow-xl transition-transform ${open ? "translate-x-0":"translate-x-full"}`}>
-        <div className="p-4 border-b flex items-center justify-between">
-          <h2 className="font-semibold text-[#ede0d1]">Your Cart</h2>
-          <button onClick={onClose} className="text-sm underline text-[#ede0d1]">Close</button>
-        </div>
-        <div className="p-4 space-y-4 overflow-y-auto h-[calc(100%-200px)]">
-          {cart.length===0 ? (<p className="text-sm text-[#ede0d1]">Cart is empty.</p>) : (
-            cart.map((it:any, idx:number)=>(
-              <div key={idx} className="flex gap-3 border rounded-xl p-3 bg-[#ede0d1]/60 backdrop-blur border-bold border-[#721113]">
-                <img src={it.img} alt={it.name} className="w-19 h-19 object-cover rounded-lg" />
-                <div className="flex-1">
-                  <div className="font-medium">{it.name}</div>
-                  <div className="text-xs text-[#ede0d1]">{it.variant?.label}</div>
-                  {it.addons?.length ? (<div className="text-xs text-[#ede0d1]">Add-ons: {it.addons.map((a:any)=>a.label).join(", ")}</div>) : null}
-                  <div className="mt-1 flex items-center justify-between">
-                    <div className="font-semibold">{currency(it.total)}</div>
-                    <div className="flex items-center gap-2">
-                      <button className="px-2 py-1 border rounded" onClick={()=>updateQty(idx,-1)}>-</button>
-                      <div className="min-w-6 text-center">{it.qty}</div>
-                      <button className="px-2 py-1 border rounded" onClick={()=>updateQty(idx,1)}>+</button>
-                    </div>
-                  </div>
+      <div
+        className={`absolute inset-0 bg-brand/30 transition ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={onClose}
+      />
+      <div
+  className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#721113]/80 backdrop-blur border-b border-gray-200 shadow-xl transition-transform ${
+    open ? "translate-x-0" : "translate-x-full"
+  }`}
+>
+  {/* Make the whole drawer a vertical flex layout */}
+  <div className="flex flex-col h-full">
+    {/* HEADER (fixed height) */}
+    <div className="p-4 border-b flex items-center justify-between">
+      <h2 className="font-semibold text-[#ede0d1]">Your Cart</h2>
+      <button
+        onClick={onClose}
+        className="text-sm underline text-[#ede0d1]"
+      >
+        Close
+      </button>
+    </div>
+
+    {/* ITEMS (scrollable area) */}
+    <div className="flex-1 p-4 space-y-4 overflow-y-auto">
+      {cart.length === 0 ? (
+        <p className="text-sm text-[#ede0d1]">Cart is empty.</p>
+      ) : (
+        cart.map((it: any) => (
+          <div
+            key={it.lineKey}
+            className="flex gap-3 border rounded-xl p-3 bg-[#ede0d1]/60 backdrop-blur border-bold border-[#721113]"
+          >
+            <img
+              src={it.img}
+              alt={it.name}
+              className="w-19 h-19 object-cover rounded-lg"
+            />
+            <div className="flex-1">
+              <div className="font-medium">{it.name}</div>
+              <div className="text-xs text-[#721113]">
+                {it.variant?.label}
+              </div>
+              {it.addons?.length ? (
+                <div className="text-xs text-[#721113]">
+                  Add-ons: {it.addons.map((a: any) => a.label).join(", ")}
+                </div>
+              ) : null}
+              <div className="mt-1 flex items-center justify-between">
+                <div className="font-semibold">
+                  {currency(it.total * it.qty)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    className="px-2 py-1 border rounded"
+                    onClick={() => updateQty(it.lineKey, -1)}
+                  >
+                    -
+                  </button>
+                  <div className="min-w-6 text-center">{it.qty}</div>
+                  <button
+                    className="px-2 py-1 border rounded"
+                    onClick={() => updateQty(it.lineKey, +1)}
+                  >
+                    +
+                  </button>
                 </div>
               </div>
-            ))
-          )}
-        </div>
-        <div className="p-5 border-t space-y-5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#ede0d1]">Subtotal</span>
-            <span className="font-semibold text-[#ede0d1]">{currency(subtotal)}</span>
+              <button
+                onClick={() => removeLine(it.lineKey)}
+                className="mt-1 text-xs text-red-600 underline"
+              >
+                Remove
+              </button>
+            </div>
           </div>
-          <button onClick={onCheckout} className="font-bold w-full py-3 rounded-xl bg-[#ede0d1] text-[#721113] border-[#721113]">Checkout</button>
-        </div>
+        ))
+      )}
+    </div>
+
+    {/* FOOTER stays fixed at bottom, with promo + checkout */}
+    <div className="p-5 border-t space-y-4 bg-[#721113]/5 backdrop-blur">
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-[#ede0d1]">Subtotal</span>
+        <span className="font-semibold text-[#ede0d1]">
+          {currency(subtotal)}
+        </span>
       </div>
+
+      {cart.length > 0 && (
+        <>
+          <div className="space-y-2">
+            <label className="text-xs text-[#ede0d1]/80">Promo code</label>
+            <div className="flex gap-2">
+              <input
+                value={promo}
+                onChange={(e) => setPromo(e.target.value)}
+                placeholder="e.g. BRULEE50"
+                className="flex-1 px-3 py-2 rounded-xl border border-[#ede0d1]/40 bg-[#ede0d1]/10 text-[#ede0d1] placeholder:text-[#ede0d1]/50"
+              />
+              <button
+                onClick={applyPromo}
+                className="px-3 py-2 rounded-xl bg-[#ede0d1] text-[#721113] text-sm font-semibold"
+              >
+                Apply
+              </button>
+            </div>
+            {promoStatus && (
+              <p className="text-xs text-[#ede0d1]">{promoStatus}</p>
+            )}
+          </div>
+
+          {discount > 0 && (
+            <div className="flex items-center justify-between text-sm text-[#ede0d1]">
+              <span>Discount</span>
+              <span>-{currency(discount)}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-sm text-[#ede0d1]">
+            <span>Total</span>
+            <span className="font-semibold">{currency(total)}</span>
+          </div>
+        </>
+      )}
+
+      <button
+        onClick={() => canCheckout && onCheckout()}
+        disabled={!canCheckout}
+        className={`font-bold w-full py-3 rounded-xl border-[#721113]/ ${
+          canCheckout
+            ? "bg-[#ede0d1] text-[#721113]"
+            : "bg-gray-300 text-gray-500 cursor-not-allowed"
+        }`}
+      >
+        Checkout
+      </button>
+    </div>
+  </div>
+</div>
+
     </div>
   );
 }
 
 function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>void }) {
+  const [name, setName] = useState(""); 
+  const [phone, setPhone] = useState(""); 
+  const [email, setEmail] = useState(""); 
+  const [address1, setAddress1] = useState("");
+  const [address2, setAddress2] = useState("");
+  const [city, setCity] = useState(""); 
+  const [pin, setPin] = useState(""); 
+  const [payment, setPayment] = useState(""); 
+  const [error, setError] = useState("");
   const [mode, setMode] = useState("delivery");
   const [slot, setSlot] = useState("ASAP (30-45 min)");
   const slots = ["ASAP (30-45 min)", "Today 6:00-7:00 pm", "Today 7:00-8:00 pm", "Tomorrow 8:00-9:00 am"];
@@ -307,8 +482,8 @@ function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>v
         <div className="space-y-4">
           <div className="p-4 border rounded-2xl">
             <div className="font-medium mb-2">Contact</div>
-            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Your name" />
-            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Phone number" />
+            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)}/>
+            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)}/>
             <input className="w-full px-3 py-2 border rounded-xl" placeholder="Email (for receipt)" />
           </div>
 
@@ -324,10 +499,11 @@ function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>v
             </div>
             {mode==="delivery" ? (
               <>
-                <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Address line" />
+                <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Address line 1" value={address1} onChange={(e) => setAddress1(e.target.value)}/>
+                <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Address line 2" value={address2} onChange={(e) => setAddress2(e.target.value)}/>
                 <div className="grid grid-cols-2 gap-2">
-                  <input className="px-3 py-2 border rounded-xl" placeholder="City" />
-                  <input className="px-3 py-2 border rounded-xl" placeholder="PIN code" />
+                  <input className="px-3 py-2 border rounded-xl" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)}/>
+                  <input className="px-3 py-2 border rounded-xl" placeholder="PIN code" value={pin} onChange={(e) => setPin(e.target.value)}/>
                 </div>
               </>
             ) : (
@@ -346,39 +522,96 @@ function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>v
           <div className="p-4 border rounded-2xl">
             <div className="font-medium mb-2">Payment</div>
             <div className="grid grid-cols-2 gap-2">
-              <button className="px-3 py-2 border rounded-xl">Card / UPI</button>
-              <button className="px-3 py-2 border rounded-xl">Cash on Delivery</button>
+             <button
+  className={`px-3 py-2 border rounded-xl ${payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""}`}
+  onClick={() => setPayment("online")}
+>
+  Card / UPI
+</button>
+
+<button
+  className={`px-3 py-2 border rounded-xl ${payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""}`}
+  onClick={() => setPayment("cod")}
+> Cash on Delivery </button>
+
             </div>
             <p className="text-xs text-gray-600 mt-2">(Integrate Razorpay/Stripe on the server side)</p>
           </div>
-          <button onClick={onPlaceOrder} className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113] text-white">Place Order</button>
+          <button
+  onClick={() => {setError("");
+    if (!name.trim()) return setError("Please enter your name.");
+    if (!phone.trim()) return setError("Please enter your phone number.");
+    if (!payment) return setError("Please select a payment method.");
+
+    if (mode === "delivery") {
+      if (!address1.trim()) return setError("Address is required for delivery.");
+      if (!city.trim()) return setError("City is required.");
+      if (!pin.trim()) return setError("PIN code is required.");
+    }
+    onPlaceOrder();
+  }} className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113]">
+  Place Order</button>
+
+{error && <p className="text-red-600 text-sm mt-2">{error}</p>}
         </div>
       </div>
     </div>
   );
 }
 
-function OrderStatus({ onBackHome }:{ onBackHome:()=>void }) {
+function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
+
+  const logout = () => {
+    // Clear all auth data
+    localStorage.removeItem('userEmail');
+    document.cookie = "userEmail=; Max-Age=0; path=/;";
+
+    // Go to login page
+    window.location.href = "/login";
+  };
+
   return (
     <div className="max-w-xl mx-auto px-4 py-10 text-center">
-      <div className="mx-auto w-16 h-16 rounded-2xl bg-brand text-white grid place-items-center text-2xl">✓</div>
-      <h2 className="mt-4 font-semibold text-xl">Order Confirmed</h2>
-      <p className="text-gray-600">Your order #CK{Math.floor(Math.random()*9000)+1000} is being prepared. ETA 40 mins.</p>
+      <div className="mx-auto w-16 h-16 rounded-2xl bg-brand text-white grid place-items-center text-2xl">
+        ✓
+      </div>
+
+      <h2 className="mt-4 font-semibold text-xl">Order Placed</h2>
+      <p className="text-gray-600">
+        Your order #CK{Math.floor(Math.random() * 9000) + 1000} is being prepared. ETA 40 mins.
+      </p>
+
+      {/* Status steps */}
       <div className="mt-6 grid gap-2 text-left">
-        {[{t:"Order Received",d:"We got your order"},{t:"Preparing",d:"Chef is on it"},{t:"Out for Delivery",d:"Partner assigned"},{t:"Delivered",d:"Enjoy!"}].map((s,i)=>(
+        {[
+          { t: "Order Confirmed", d: "We've reveived your order" },
+          { t: "Baking in Progress", d: "The Magic is Happening! " },
+          { t: "Quality Check & Packaging", d: "Perfectly Prepared! " },
+          { t: "Out for Delivery", d: "On the Way" },
+          { t: "Delivered", d: "Enjoy Your Treat!" }
+        ].map((s, i) => (
           <div key={i} className="flex items-start gap-3">
-            <div className={`w-5 h-5 rounded-full border mt-1 ${i<2 ? "bg-brand":""}`}></div>
+            <div className={`w-5 h-5 rounded-full border mt-1 ${i < 2 ? "bg-brand" : ""}`}></div>
             <div>
               <div className="font-medium">{s.t}</div>
               <div className="text-sm text-gray-600">{s.d}</div>
             </div>
           </div>
         ))}
-      </div>
-      <button onClick={onBackHome} className="mt-6 px-4 py-2 border rounded-xl">Back to Menu</button>
+      </div> 
+     <div className="mt-8 flex flex-col items-center gap-3">
+
+  <button
+    onClick={onBackHome} className="w-48 px-4 py-2 border rounded-xl text-[#721113] border-[#721113] hover:bg-[#721113]/10">
+    Back to Menu</button>
+  <button onClick={logout} className="w-30 px-4 py-2 border rounded-xl text-[#ede0d1] border-[#721113] bg-[#721113]">
+    Logout</button>
+
+</div>
     </div>
   );
 }
+
 
 export default function Page() {
   const [activeCat, setActiveCat] = useState(MENU[0].id);
@@ -396,10 +629,49 @@ export default function Page() {
     return items.filter((it:any)=> it.name.toLowerCase().includes(qq) || it.desc.toLowerCase().includes(qq));
   }, [activeCat, q]);
 
-  const addToCart = (item:any, variant:any, addons:any[], total:number)=>{
-    setCart((prev)=>[...prev, { id:`${item.id}_${Date.now()}`, name:item.name, img:item.img, variant, addons, total, qty:1 }]);
-    setCartOpen(true);
-  };
+  // 🔁 REPLACE this function in Page()
+const addToCart = (item: any, variant: any, addons: any[], total: number) => {
+  setCart((prev) => {
+    const variantId = variant?.id ?? "std";
+    const addonKey = (addons || [])
+      .map((a) => a.id)
+      .sort()
+      .join(",");
+
+    // unique key for same product + same variant + same addon combo
+    const lineKey = `${item.id}|${variantId}|${addonKey}`;
+
+    const existingIndex = prev.findIndex((line: any) => line.lineKey === lineKey);
+
+    if (existingIndex !== -1) {
+      // 🔼 already in cart → just increase quantity
+      const copy = [...prev];
+      copy[existingIndex] = {
+        ...copy[existingIndex],
+        qty: copy[existingIndex].qty + 1,
+      };
+      return copy;
+    }
+
+    // 🆕 new line
+    return [
+      ...prev,
+      {
+        lineKey,
+        id: item.id,
+        name: item.name,
+        img: item.img,
+        variant,
+        addons,
+        total,  // price for ONE unit with addons/variant
+        qty: 1,
+      },
+    ];
+  });
+
+  setCartOpen(true);
+};
+
 
   return (
     <div className="min-h-screen bg-surface pb-16 text-text">
