@@ -1,4 +1,7 @@
 'use client';
+
+import React, { useMemo, useState } from "react";
+
 // === Site Settings (edit freely) ==========================================
 const SITE = {
   name: "Brulée – Patisserie & Boulangerie",
@@ -7,11 +10,10 @@ const SITE = {
   pickupAddress: "11C, Olympia Opaline, Diamond Block, Navalur, Chennai",
 };
 
-const CURRENCY = "₹";         // change to "€" if needed
-const TAX_RATE = "0";        // 5% GST (set to 0 to hide)
-const DELIVERY_FEE = "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer." ;      // flat fee (set to 0 to hide)
-
-import React, { useMemo, useState } from "react";
+const CURRENCY = "₹";
+const TAX_RATE = "0";
+const DELIVERY_FEE =
+  "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer.";
 
 /* Minimal Cloud Kitchen Page (client component) */
 
@@ -441,7 +443,7 @@ function CartDrawer({
       <button
         onClick={() => canCheckout && onCheckout()}
         disabled={!canCheckout}
-        className={`font-bold w-full py-3 rounded-xl border-[#721113]/ ${
+        className={`font-bold w-full py-3 rounded-xl border-[#721113] ${
           canCheckout
             ? "bg-[#ede0d1] text-[#721113]"
             : "bg-gray-300 text-gray-500 cursor-not-allowed"
@@ -700,7 +702,7 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
             </div>
           </div>
         </>
-      )},
+      )}
       
 
       {route==="checkout" && (<Checkout onBack={()=>setRoute("menu")} onPlaceOrder={()=>setRoute("status")}/> )}
