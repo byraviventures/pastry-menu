@@ -1,0 +1,163 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { initializeApp, getApps } from 'firebase/app';
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+} from 'firebase/auth';
+
+// --- Your Firebase config (keep your values) ---
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAblvdRrLQws0bnXZIp1Jyv0e6A_7evBPA",
+  authDomain: "pastry-menu-37666.firebaseapp.com",
+  projectId: "pastry-menu-37666",
+  storageBucket: "pastry-menu-37666.firebasestorage.app",
+  messagingSenderId: "1055852640516",
+  appId: "1:1055852640516:web:463b8467c3992348c07851",
+  measurementId: "G-R68K20KW1K",
+};
+if (!getApps().length) initializeApp(firebaseConfig);
+const auth = getAuth();
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [pwd, setPwd] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const canSubmit = useMemo(
+    () => email.trim().length > 3 && pwd.length >= 6,
+    [email, pwd]
+  );
+
+  const handleSubmit = async () => {
+    setError('');
+    if (!canSubmit) return;
+
+    setLoading(true);
+    try {
+      if (mode === 'signin') {
+        await signInWithEmailAndPassword(auth, email.trim(), pwd);
+      } else {
+        await createUserWithEmailAndPassword(auth, email.trim(), pwd);
+      }
+
+      // Session cookie for middleware (7 days) + localStorage for header UI
+      document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
+      localStorage.setItem('userEmail', email.trim());
+
+      router.replace('/');
+    } catch (e: any) {
+      setError(e?.message || 'Authentication failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetPassword = async () => {
+    setError('');
+    if (!email) return setError('Enter your email first');
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setError('Password reset link sent to your email.');
+    } catch (e: any) {
+      setError(e?.message || 'Could not send reset email');
+    }
+  };
+
+  return (
+    <div className="relative min-h-screen">
+      {/* Background image + blur + Brulée tint */}
+      <div className="absolute inset-0 -z-10">
+        <img
+          src="/bg"
+          onError={(e) => {
+            (e.currentTarget.parentElement as HTMLElement).style.background = '#f3e7e9';
+            e.currentTarget.style.display = 'none';
+          }}
+          alt=""
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 backdrop-blur-lg bg-[#721113]/80" />
+      </div>
+
+      {/* Centered card */}
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl border border-white/40 bg-[#ede0d1]/90 backdrop-blur-md shadow-xl p-6">
+          {/* Brand header */}
+          <div className="flex items-center gap-3 mb-4">
+            <img
+              src="/Logo.png"
+              alt="Logo"
+              className="h-16 w-16 rounded-xl object-cover border border-[#721113]/20"
+            />
+            <div>
+              <div className="text-lg font-semibold">Brulée – Patisserie &amp; Boulangerie</div>
+              <div className="text-xs text-gray-600">Order direct &amp; save fees</div>
+            </div>
+          </div>
+
+          <h1 className="text-xl font-semibold mb-1">
+            {mode === 'signin' ? 'Welcome back' : 'Create an account'}
+          </h1>
+          <p className="text-sm text-gray-600 mb-5">
+            {mode === 'signin'
+              ? 'Sign in with your email and password.'
+              : 'Sign up to start ordering.'}
+          </p>
+
+          <div className="space-y-3">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full px-3 py-2 rounded-xl border border-[#721113] bg-white/70"
+            />
+            <input
+              type="password"
+              value={pwd}
+              onChange={(e) => setPwd(e.target.value)}
+              placeholder="Password (min 6 chars)"
+              className="w-full px-3 py-2 rounded-xl border border-[#721113] bg-white/70"
+            />
+
+            {error && <div className="text-[#721113] text-sm">{error}</div>}
+
+            <button
+              onClick={handleSubmit}
+              disabled={!canSubmit || loading}
+              className="w-full py-2 rounded-xl bg-[#721113] text-[#ede0d1] hover:opacity-95 disabled:opacity-60"
+            >
+              {loading
+                ? mode === 'signin' ? 'Signing in…' : 'Creating account…'
+                : mode === 'signin' ? 'Sign in' : 'Sign up'}
+            </button>
+
+            <div className="flex items-center justify-between text-sm">
+              <button
+                onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+                className="underline text-[#721113]"
+              >
+                {mode === 'signin' ? "Create account" : "Have an account? Sign in"}
+              </button>
+              <button onClick={resetPassword} className="underline text-[#721113]">
+                Forgot password?
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-6 text-[11px] text-gray-600 text-center">
+            By continuing, you agree to our Terms &amp; Privacy Policy.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
