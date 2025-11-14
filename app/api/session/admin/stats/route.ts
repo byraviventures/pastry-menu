@@ -23,18 +23,18 @@ export async function GET(req: Request) {
     if (to) where.createdAt.lte = new Date(to);
   }
 
-  const [orders, byProduct] = await Promise.all<
-    [OrderRow[], ByProductRow[]]
-  >([
-    prisma.order.findMany({
-      where,
-      select: { total: true }, // we only need total here
-    }),
-    prisma.orderItem.groupBy({
-      by: ["productName"],
-      _sum: { lineTotal: true, quantity: true },
-    }),
-  ]);
+ const [orders, byProduct] = await Promise.all([
+  prisma.order.findMany({
+    where,
+    select: { total: true }, // returns { total: number }[]
+  }) as Promise<OrderRow[]>,
+
+  prisma.orderItem.groupBy({
+    by: ["productName"],
+    _sum: { lineTotal: true, quantity: true },
+    // ...whatever where / orderBy you have
+  }) as Promise<ByProductRow[]>,
+]);
 
   // 👉 give s and o explicit types
   const totalRevenue = orders.reduce(
