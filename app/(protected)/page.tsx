@@ -12,8 +12,7 @@ const SITE = {
 
 const CURRENCY = "₹";
 const TAX_RATE = "0";
-const DELIVERY_FEE =
-  "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer.";
+const DELIVERY_FEE = "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer.";
 
 /* Minimal Cloud Kitchen Page (client component) */
 
@@ -74,19 +73,25 @@ function calcItemTotal(base:number, variantDelta:number, selectedAddons:{price:n
   return base + variantDelta + selectedAddons.reduce((s, a) => s + a.price, 0);
 }
 
-function Header({ onOpenCart, cartCount }:{ onOpenCart:()=>void; cartCount:number }) {
+function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartCount:number; onLogout:()=>void; }) {
   return (
     <header className="sticky top-0 z-40 bg-[#721113]/80 backdrop-blur border-b border-[#721113]">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <img src="logo.png" alt="Logo" className="w-12 h-12 rounded-xl object-cover"/>
+          <img src="Logo.png" alt="brulee logo" className="w-12 h-12 rounded-xl object-cover"/>
           <div className="font-bold text-[#E2C4A6]">Brulée – Patisserie & Boulangerie</div>
           <span className="mx-3 font-bold text-[#721113]">•</span>
           <div className="text-sm text-[#ede0d1]">Open • 12:00 – 22:00</div>
           <span className="mx-3 font-bold text-[#721113]">•</span>
           <div className="text-sm text-[#ede0d1]">Olympia Opaline, Navalur</div>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={onLogout}
+            className="px-3 py-1 text-sm text-[#ede0d1] border border-[#ede0d1]/70 rounded-xl hover:bg-[#ede0d1]/10"
+          > Logout
+          </button>
+
           <button className="px-3 py-1 text-sm text-[#721113] font-bold border rounded-xl bg-[#ede0d1]/80 backdrop-blur border-b border-[#721113]" onClick={onOpenCart}>
             Cart{cartCount ? ` • ${cartCount}` : ""}
           </button>
@@ -622,6 +627,13 @@ export default function Page() {
   const [cart, setCart] = useState<any[]>([]);
   const [route, setRoute] = useState<"menu"|"checkout"|"status">("menu");
 
+  const logout = () => {
+    if (typeof window === "undefined") return;
+    localStorage.removeItem("userEmail");
+    document.cookie = "userEmail=; Max-Age=0; path=/;";
+    window.location.href = "/login";
+  };
+
   const categories = MENU.map((c)=>({id:c.id, name:c.name}));
   const activeItems = useMemo(()=>{
     const cat = MENU.find((c)=>c.id===activeCat) || MENU[0];
@@ -677,7 +689,7 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
 
   return (
     <div className="min-h-screen bg-surface pb-16 text-text">
-      <Header onOpenCart={()=>setCartOpen(true)} cartCount={cart.length} />
+      <Header onOpenCart={()=>setCartOpen(true)} cartCount={cart.length} onLogout={logout} />
 
       {route==="menu" && (
         <>
