@@ -93,7 +93,7 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
         <div className="flex items-center gap-2">
           {/* logo */}
           <img
-            src="/logo.png"
+            src="/Logo.png"
             alt="Brulée logo"
             className="w-10 h-10 rounded-xl object-cover"
           />
