@@ -572,88 +572,50 @@ function CartDrawer({
   );
 }
 
-function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>void }) {
-  const [name, setName] = useState(""); 
-  const [phone, setPhone] = useState(""); 
-  const [email, setEmail] = useState(""); 
+type CheckoutProps = {
+  cart: any[];
+  onBack: () => void;
+  onPlaceOrder: (payload: CheckoutPayload) => void;
+};
+
+type CheckoutPayload = {
+  name: string;
+  phone: string;
+  email?: string;
+  mode: string;
+  address1?: string;
+  address2?: string;
+  city?: string;
+  pin?: string;
+  payment: "online" | "cod";
+  slot: string;
+  promoCode?: string;
+};
+
+
+function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [address1, setAddress1] = useState("");
   const [address2, setAddress2] = useState("");
-  const [city, setCity] = useState(""); 
-  const [pin, setPin] = useState(""); 
-  const [payment, setPayment] = useState(""); 
+  const [city, setCity] = useState("");
+  const [pin, setPin] = useState("");
+  const [payment, setPayment] = useState<"" | "online" | "cod">("");
   const [error, setError] = useState("");
-  const [mode, setMode] = useState("delivery");
+  const [mode, setMode] = useState<"pickup" | "delivery">("delivery");
   const [slot, setSlot] = useState("ASAP (30-45 min)");
-  const slots = ["ASAP (30-45 min)", "Today 6:00-7:00 pm", "Today 7:00-8:00 pm", "Tomorrow 8:00-9:00 am"];
 
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      <div className="flex items-center gap-2 mb-4">
-        <button onClick={onBack} className="text-sm underline">← Back</button>
-        <h2 className="font-semibold text-lg">Checkout</h2>
-      </div>
+  const slots = [
+    "ASAP (30-45 min)",
+    "Today 6:00-7:00 pm",
+    "Today 7:00-8:00 pm",
+    "Tomorrow 8:00-9:00 am",
+  ];
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="space-y-4">
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Contact</div>
-            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)}/>
-            <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)}/>
-            <input className="w-full px-3 py-2 border rounded-xl" placeholder="Email (for receipt)" />
-          </div>
+  const handlePlaceOrder = () => {
+    setError("");
 
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Fulfilment</div>
-            <div className="flex gap-2 mb-3">
-              {[{id:"pickup",label:"Pickup"},{id:"delivery",label:"Delivery"}].map((m)=>(
-                <button key={m.id} onClick={()=>setMode(m.id)}
-                  className={`px-3 py-1.5 rounded-full border ${mode===m.id ? "bg-[#721113] text-[#ede0d1] border-[#721113]":""}`}>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            {mode==="delivery" ? (
-              <>
-                <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Address line 1" value={address1} onChange={(e) => setAddress1(e.target.value)}/>
-                <input className="w-full mb-2 px-3 py-2 border rounded-xl" placeholder="Address line 2" value={address2} onChange={(e) => setAddress2(e.target.value)}/>
-                <div className="grid grid-cols-2 gap-2">
-                  <input className="px-3 py-2 border rounded-xl" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)}/>
-                  <input className="px-3 py-2 border rounded-xl" placeholder="PIN code" value={pin} onChange={(e) => setPin(e.target.value)}/>
-                </div>
-              </>
-            ) : (
-              <div className="text-sm text-gray-600">Pickup: 11C, Olympia Opaline, Diamond Block, Navalur, Chennai</div>
-            )}
-            <div className="mt-3">
-              <label className="text-sm">Time slot</label>
-              <select value={slot} onChange={(e)=>setSlot(e.target.value)} className="w-full mt-1 px-3 py-2 border rounded-xl">
-                {slots.map((s)=>(<option key={s} value={s}>{s}</option>))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Payment</div>
-            <div className="grid grid-cols-2 gap-2">
-             <button
-  className={`px-3 py-2 border rounded-xl ${payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""}`}
-  onClick={() => setPayment("online")}
->
-  Card / UPI
-</button>
-
-<button
-  className={`px-3 py-2 border rounded-xl ${payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""}`}
-  onClick={() => setPayment("cod")}
-> Cash on Delivery </button>
-
-            </div>
-            <p className="text-xs text-gray-600 mt-2">(Integrate Razorpay/Stripe on the server side)</p>
-          </div>
-          <button
-  onClick={() => {setError("");
     if (!name.trim()) return setError("Please enter your name.");
     if (!phone.trim()) return setError("Please enter your phone number.");
     if (!payment) return setError("Please select a payment method.");
@@ -663,16 +625,168 @@ function Checkout({ onBack, onPlaceOrder }:{ onBack:()=>void; onPlaceOrder:()=>v
       if (!city.trim()) return setError("City is required.");
       if (!pin.trim()) return setError("PIN code is required.");
     }
-    onPlaceOrder();
-  }} className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113]">
-  Place Order</button>
 
-{error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+    onPlaceOrder({
+      name,
+      phone,
+      email,
+      mode,
+      address1,
+      address2,
+      city,
+      pin,
+      payment: payment === "online" ? "online" : "cod",
+      slot,
+      promoCode: undefined, // hook this to promo if you want later
+    });
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="flex items-center gap-2 mb-4">
+        <button onClick={onBack} className="text-sm underline">
+          ← Back
+        </button>
+        <h2 className="font-semibold text-lg">Checkout</h2>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <div className="p-4 border rounded-2xl">
+            <div className="font-medium mb-2">Contact</div>
+            <input
+              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              placeholder="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <input
+              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              placeholder="Phone number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <input
+              className="w-full px-3 py-2 border rounded-xl"
+              placeholder="Email (for receipt)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="p-4 border rounded-2xl">
+            <div className="font-medium mb-2">Fulfilment</div>
+            <div className="flex gap-2 mb-3">
+              {[{ id: "pickup", label: "Pickup" }, { id: "delivery", label: "Delivery" }].map(
+                (m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setMode(m.id as "pickup" | "delivery")}
+                    className={`px-3 py-1.5 rounded-full border ${
+                      mode === m.id
+                        ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
+                        : ""
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                )
+              )}
+            </div>
+
+            {mode === "delivery" ? (
+              <>
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Address line 1"
+                  value={address1}
+                  onChange={(e) => setAddress1(e.target.value)}
+                />
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Address line 2"
+                  value={address2}
+                  onChange={(e) => setAddress2(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    className="px-3 py-2 border rounded-xl"
+                    placeholder="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                  <input
+                    className="px-3 py-2 border rounded-xl"
+                    placeholder="PIN code"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-gray-600">
+                Pickup: 11C, Olympia Opaline, Diamond Block, Navalur, Chennai
+              </div>
+            )}
+
+            <div className="mt-3">
+              <label className="text-sm">Time slot</label>
+              <select
+                value={slot}
+                onChange={(e) => setSlot(e.target.value)}
+                className="w-full mt-1 px-3 py-2 border rounded-xl"
+              >
+                {slots.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="p-4 border rounded-2xl">
+            <div className="font-medium mb-2">Payment</div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                className={`px-3 py-2 border rounded-xl ${
+                  payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""
+                }`}
+                onClick={() => setPayment("online")}
+              >
+                Card / UPI
+              </button>
+
+              <button
+                className={`px-3 py-2 border rounded-xl ${
+                  payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""
+                }`}
+                onClick={() => setPayment("cod")}
+              >
+                Cash on Delivery
+              </button>
+            </div>
+            <p className="text-xs text-gray-600 mt-2">
+              (Integrate Razorpay/Stripe on the server side)
+            </p>
+          </div>
+
+          <button
+            onClick={handlePlaceOrder}
+            className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113]"
+          >
+            Place Order
+          </button>
+
+          {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
         </div>
       </div>
     </div>
   );
 }
+
 
 function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
 
@@ -817,7 +931,62 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
       )}
       
 
-      {route==="checkout" && (<Checkout onBack={()=>setRoute("menu")} onPlaceOrder={()=>setRoute("status")}/> )}
+      {route === "checkout" && (
+  <Checkout
+    cart={cart}
+    onBack={() => setRoute("menu")}
+    onPlaceOrder={async (payload: CheckoutPayload) => {
+      // compute totals from current cart
+      const subtotal = cart.reduce((s, it) => s + it.total * it.qty, 0);
+      const discount = 0; // wire in promo if needed
+      const total = subtotal - discount;
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: {
+            name: payload.name,
+            phone: payload.phone,
+            email: payload.email,
+          },
+          fulfilment: {
+            mode: payload.mode,
+            address1: payload.address1,
+            address2: payload.address2,
+            city: payload.city,
+            pin: payload.pin,
+          },
+          payment: {
+            method: payload.payment,
+          },
+          timeSlot: payload.slot,
+          cart,
+          totals: {
+            subtotal,
+            discount,
+            total,
+            promoCode: payload.promoCode,
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Failed to place order");
+        return;
+      }
+
+      const data = await res.json();
+      console.log("Order saved with ID:", data.orderId);
+
+      setCart([]);
+      setRoute("status");
+    }}
+  />
+)}
+
+
       {route==="status" && (<OrderStatus onBackHome={()=>setRoute("menu")}/> )}
 
       <CartDrawer
