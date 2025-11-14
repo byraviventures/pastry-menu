@@ -1,57 +1,65 @@
+// app/api/session/admin/stats/route.ts
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-
-type OrderRow = { total: number | null };
-
-type ByProductRow = {
-  productName: string;
-  _sum: {
-    lineTotal: number | null;
-    quantity: number | null;
-  };
-};
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const from = searchParams.get("from");
   const to = searchParams.get("to");
 
-  const where: any = {};
-  if (from || to) {
-    where.createdAt = {};
-    if (from) where.createdAt.gte = new Date(from);
-    if (to) where.createdAt.lte = new Date(to);
+  // ---- date filter for orders -------------------------------------------
+  const orderWhere: Record<string, unknown> = {};
+  if (from) {
+    orderWhere.createdAt = { gte: new Date(from) };
+  }
+  if (to) {
+    orderWhere.createdAt = {
+      ...(orderWhere.createdAt as object | undefined),
+      lte: new Date(to),
+    };
   }
 
- const [orders, byProduct] = await Promise.all([
-  prisma.order.findMany({
-    where,
-    select: { total: true }, // returns { total: number }[]
-  }) as Promise<OrderRow[]>,
+  // 1) get all orders in range (for totalSales)
+  const orders = await prisma.order.findMany({
+    where: orderWhere,
+    select: { total: true },
+  });
 
-  prisma.orderItem.groupBy({
+  // 2) group order items by product (respecting same date filter)
+  const orderItemWhere: Record<string, unknown> = {};
+  if (from || to) {
+    // assumes OrderItem has relation field "order"
+    orderItemWhere.order = orderWhere;
+  }
+
+  const byProduct = await prisma.orderItem.groupBy({
     by: ["productName"],
-    _sum: { lineTotal: true, quantity: true },
-    // ...whatever where / orderBy you have
-  }) as Promise<ByProductRow[]>,
-]);
+    _sum: {
+      lineTotal: true,
+      quantity: true,
+    },
+    where: orderItemWhere,
+    orderBy: {
+      _sum: {
+        lineTotal: "desc",
+      },
+    },
+  });
 
-  // 👉 give s and o explicit types
-  const totalRevenue = orders.reduce(
-    (s: number, o: OrderRow) => s + (o.total ?? 0),
+  // ---- shape response ---------------------------------------------------
+  const totalSales = orders.reduce(
+    (sum, o) => sum + (o.total ?? 0),
     0
   );
-  const orderCount = orders.length;
+
+  const revenueByProduct = byProduct.map((row) => ({
+    productName: row.productName ?? "Unknown",
+    quantity: row._sum?.quantity ?? 0,
+    revenue: row._sum?.lineTotal ?? 0,
+  }));
 
   return NextResponse.json({
-    totalRevenue,
-    orderCount,
-    avgOrderValue: orderCount ? Math.round(totalRevenue / orderCount) : 0,
-    // 👉 give p an explicit type & use _sum
-    byProduct: byProduct.map((p: ByProductRow) => ({
-      productName: p.productName,
-      quantity: p._sum.quantity ?? 0,
-      revenue: p._sum.lineTotal ?? 0,
-    })),
+    totalSales,
+    revenueByProduct,
   });
 }
