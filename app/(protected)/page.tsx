@@ -74,29 +74,137 @@ function calcItemTotal(base:number, variantDelta:number, selectedAddons:{price:n
 }
 
 function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartCount:number; onLogout:()=>void; }) {
-  return (
-    <header className="sticky top-0 z-40 bg-[#721113]/80 backdrop-blur border-b border-[#721113]">
+  const [activeSection, setActiveSection] = useState<"contact" | "about" | "Delivery" | null>( null );
+  const toggleSection = (section: "contact" | "about" | "Delivery") => {
+    setActiveSection((prev) => (prev === section ? null : section));
+  };
+
+  const logout = () => {
+    // same logic as your other logout
+    localStorage.removeItem("userEmail");
+    document.cookie = "userEmail=; Max-Age=0; path=/;";
+    window.location.href = "/login";
+  };
+
+   return (
+    <header className="sticky top-0 z-40 bg-[#721113]/90 backdrop-blur border-b border-[#721113]">
+      {/* TOP BAR --------------------------------------------------------- */}
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <img src="Logo.png" alt="brulee logo" className="w-12 h-12 rounded-xl object-cover"/>
-          <div className="font-bold text-[#E2C4A6]">Brulée – Patisserie & Boulangerie</div>
-          <span className="mx-3 font-bold text-[#721113]">•</span>
-          <div className="text-sm text-[#ede0d1]">Open • 12:00 – 22:00</div>
-          <span className="mx-3 font-bold text-[#721113]">•</span>
-          <div className="text-sm text-[#ede0d1]">Olympia Opaline, Navalur</div>
+          {/* logo */}
+          <img
+            src="/logo.png"
+            alt="Brulée logo"
+            className="w-10 h-10 rounded-xl object-cover"
+          />
+          <div className="font-bold text-[#E2C4A6]">
+            Brulée – Patisserie &amp; Boulangerie
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            onClick={onLogout}
-            className="px-3 py-1 text-sm text-[#ede0d1] border border-[#ede0d1]/70 rounded-xl hover:bg-[#ede0d1]/10"
-          > Logout
-          </button>
 
-          <button className="px-3 py-1 text-sm text-[#721113] font-bold border rounded-xl bg-[#ede0d1]/80 backdrop-blur border-b border-[#721113]" onClick={onOpenCart}>
+        {/* right side buttons */}
+        <div className="ml-auto flex items-center gap-3">
+          <button
+            onClick={logout}
+            className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+          >
+            Logout
+          </button>
+          <button
+            className="px-3 py-1 text-sm text-[#721113] font-bold border rounded-xl bg-[#ede0d1]/80 backdrop-blur border-b border-[#721113]"
+            onClick={onOpenCart}
+          >
             Cart{cartCount ? ` • ${cartCount}` : ""}
           </button>
         </div>
       </div>
+
+      {/* SECOND BAR: CONTACT / ABOUT ------------------------------------ */}
+      <div className="border-t border-[#5a0d0f] bg-[#721113]">
+        <div className="max-w-6xl mx-auto px-4 flex justify-center gap-4 py-1">
+          <button
+            onClick={() => toggleSection("contact")}
+            className={`px-3 py-1 text-sm rounded-full border ${
+              activeSection === "contact"
+                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
+                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+            }`}
+          >
+            Contact
+          </button>
+          <button
+            onClick={() => toggleSection("Delivery")}
+            className={`px-3 py-1 text-sm rounded-full border ${
+              activeSection === "Delivery"
+                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
+                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+            }`}
+          >
+            Delivery
+          </button>
+          <button
+            onClick={() => toggleSection("about")}
+            className={`px-3 py-1 text-sm rounded-full border ${
+              activeSection === "about"
+                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
+                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+            }`}
+          >
+            About Us
+          </button>
+        </div>
+      </div>
+
+      {/* DROPDOWN PANEL (pushes page down) ------------------------------ */}
+      {activeSection === "contact" && (
+        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+          <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+            <div>
+              <div className="font-semibold text-[#721113]">Working Hours</div>
+              <div> Mon - Sun • 12:00 – 22:00</div>
+            </div>
+            <div>
+              <div className="font-semibold text-[#721113]">Location</div>
+              <div>11C, Olympia Opaline, Diamond Block, Navalur, Chennai</div>
+            </div>
+            <div>
+              <div className="font-semibold text-[#721113]">Instagram</div>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                @bruleeindia
+              </a>
+              <div className="font-semibold text-[#721113]">E-mail</div>
+              <div>byraviventures@gmail.com</div>
+            </div>
+            <div>
+              <div className="font-semibold text-[#721113]">Contact</div>
+              <div>+91-97886 66750/ +91-91501 75026</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeSection === "Delivery" && (
+        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
+            Olympia Opaline: Free Delivery. Other Locations: Shipping via Porter, Cost borne by Customer
+          </div>
+        </div>
+      )}
+
+      {activeSection === "about" && (
+        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
+            Artisanal patisserie and boulangerie in Navalur, hand-crafted
+            desserts baked in small batches with French technique and local
+            soul.
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -701,15 +809,7 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
             <div className="rounded-2xl border p-4 bg-">
               <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
               <p className="text-sm text-gray-600">
-                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-90000-00000.
-              </p>
-            </div>
-          </div>
-          <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
-            <div className="rounded-2xl border p-4 bg">
-              <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
-              <p className="text-sm text-gray-600">
-                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-90000-00000.
+                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-97886-66750.
               </p>
             </div>
           </div>
