@@ -84,7 +84,7 @@ export default function LoginPage() {
           alt=""
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 backdrop-blur-lg bg-[#721113]/80" />
+        <div className="absolute inset-0 backdrop-blur-lg bg-[#721113]" />
       </div>
 
       {/* Centered card */}

@@ -157,7 +157,7 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
 
       {/* DROPDOWN PANEL (pushes page down) ------------------------------ */}
       {activeSection === "contact" && (
-        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+        <div className="border-t border-[#721113] bg-[#ede0d1]">
           <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
             <div>
               <div className="font-semibold text-[#721113]">Working Hours</div>
@@ -189,7 +189,7 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
       )}
 
       {activeSection === "Delivery" && (
-        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+        <div className="border-t border-[#721113] bg-[#ede0d1]">
           <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
             Olympia Opaline: Free Delivery. Other Locations: Shipping via Porter, Cost borne by Customer
           </div>
@@ -197,7 +197,7 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
       )}
 
       {activeSection === "about" && (
-        <div className="border-t border-[#5a0d0f] bg-[#f5e3d0]">
+        <div className="border-t border-[#721113] bg-[#ede0d1]">
           <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
             Artisanal patisserie and boulangerie in Navalur, hand-crafted
             desserts baked in small batches with French technique and local
@@ -572,39 +572,69 @@ function CartDrawer({
   );
 }
 
+type CheckoutMode = "pickup" | "olympia" | "delivery";
+
+type CheckoutPayload = {
+  name: string;
+  phone: string;
+  email?: string;
+  mode: CheckoutMode;
+  door?: string;
+  address1?: string;
+  address2?: string;
+  city?: string;
+  pin?: string;
+  payment: "online" | "cod";
+  apartment?: string;
+  slot: string;
+  promoCode?: string;
+};
+
 type CheckoutProps = {
   cart: any[];
   onBack: () => void;
   onPlaceOrder: (payload: CheckoutPayload) => void;
 };
 
-type CheckoutPayload = {
-  name: string;
-  phone: string;
-  email?: string;
-  mode: string;
-  address1?: string;
-  address2?: string;
-  city?: string;
-  pin?: string;
-  payment: "online" | "cod";
-  slot: string;
-  promoCode?: string;
-};
-
-
 function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+
+  const [door, setDoor] = useState("");
   const [address1, setAddress1] = useState("");
   const [address2, setAddress2] = useState("");
   const [city, setCity] = useState("");
   const [pin, setPin] = useState("");
+
   const [payment, setPayment] = useState<"" | "online" | "cod">("");
   const [error, setError] = useState("");
-  const [mode, setMode] = useState<"pickup" | "delivery">("delivery");
+
+  const [mode, setMode] = useState<CheckoutMode>("delivery");
+  const [apartment, setApartment] = useState("");
   const [slot, setSlot] = useState("ASAP (30-45 min)");
+
+  // NEW: checkbox for Porter shipping confirmation
+  const [porterConfirmed, setPorterConfirmed] = useState(false);
+
+  const OLYMPIA_BLOCKS = [
+    "Citrine Block",
+    "Coral Block",
+    "Sapphire-1 Block",
+    "Sapphire-2 Block",
+    "Garnet Block",
+    "Amber Block",
+    "Amethyst Block",
+    "Jade Block",
+    "Ruby Block",
+    "Emerald Block",
+    "Moon Stone Block",
+    "Topaz Block",
+    "Sky Villa Block",
+    "Jasper Block",
+    "Cristal Block",
+    "Diamond Block",
+  ];
 
   const slots = [
     "ASAP (30-45 min)",
@@ -621,9 +651,29 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
     if (!payment) return setError("Please select a payment method.");
 
     if (mode === "delivery") {
-      if (!address1.trim()) return setError("Address is required for delivery.");
+      if (!address1.trim())
+        return setError("Address is required for delivery.");
       if (!city.trim()) return setError("City is required.");
       if (!pin.trim()) return setError("PIN code is required.");
+
+      if (!porterConfirmed) {
+        return setError(
+          "Please confirm that shipping via Porter is at your cost."
+        );
+      }
+
+      if (payment === "cod") {
+        return setError(
+          "Cash on Delivery is not available for Other Delivery. Please choose Card / UPI."
+        );
+      }
+    }
+
+    if (mode === "olympia") {
+      if (!door.trim())
+        return setError("Door Number is required for Olympia delivery.");
+      if (!apartment.trim())
+        return setError("Please select your apartment block.");
     }
 
     onPlaceOrder({
@@ -631,13 +681,15 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
       phone,
       email,
       mode,
+      door,
       address1,
       address2,
       city,
       pin,
       payment: payment === "online" ? "online" : "cod",
+      apartment,
       slot,
-      promoCode: undefined, // hook this to promo if you want later
+      promoCode: undefined,
     });
   };
 
@@ -651,7 +703,9 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
+        {/* LEFT: contact + fulfilment */}
         <div className="space-y-4">
+          {/* CONTACT */}
           <div className="p-4 border rounded-2xl">
             <div className="font-medium mb-2">Contact</div>
             <input
@@ -674,27 +728,36 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
             />
           </div>
 
+          {/* FULFILMENT */}
           <div className="p-4 border rounded-2xl">
             <div className="font-medium mb-2">Fulfilment</div>
+
             <div className="flex gap-2 mb-3">
-              {[{ id: "pickup", label: "Pickup" }, { id: "delivery", label: "Delivery" }].map(
-                (m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setMode(m.id as "pickup" | "delivery")}
-                    className={`px-3 py-1.5 rounded-full border ${
-                      mode === m.id
-                        ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
-                        : ""
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                )
-              )}
+              {[
+                { id: "pickup", label: "Pickup" },
+                { id: "olympia", label: "Olympia" },
+                { id: "delivery", label: "Other Delivery" },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setMode(m.id as CheckoutMode);
+                    // reset porter checkbox when switching away
+                    if (m.id !== "delivery") setPorterConfirmed(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    mode === m.id
+                      ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
+                      : ""
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
 
-            {mode === "delivery" ? (
+            {/* ADDRESS FIELDS BY MODE */}
+            {mode === "delivery" && (
               <>
                 <input
                   className="w-full mb-2 px-3 py-2 border rounded-xl"
@@ -722,13 +785,56 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
                     onChange={(e) => setPin(e.target.value)}
                   />
                 </div>
+
+                {/* NEW: Porter shipping confirmation */}
+                <label className="mt-3 flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={porterConfirmed}
+                    onChange={(e) => setPorterConfirmed(e.target.checked)}
+                  />
+                  <span>
+                    Shipping via Porter, cost borne by customer. I agree to
+                    these terms.
+                  </span>
+                </label>
               </>
-            ) : (
+            )}
+
+            {mode === "olympia" && (
+              <>
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Door number (e.g. 11C)"
+                  value={door}
+                  onChange={(e) => setDoor(e.target.value)}
+                />
+                <select
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  value={apartment}
+                  onChange={(e) => setApartment(e.target.value)}
+                >
+                  <option value="">Select block…</option>
+                  {OLYMPIA_BLOCKS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-600">
+                  Olympia Opaline deliveries are free.
+                </p>
+              </>
+            )}
+
+            {mode === "pickup" && (
               <div className="text-sm text-gray-600">
                 Pickup: 11C, Olympia Opaline, Diamond Block, Navalur, Chennai
               </div>
             )}
 
+            {/* TIME SLOT */}
             <div className="mt-3">
               <label className="text-sm">Time slot</label>
               <select
@@ -746,6 +852,7 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
           </div>
         </div>
 
+        {/* RIGHT: payment + submit */}
         <div className="space-y-4">
           <div className="p-4 border rounded-2xl">
             <div className="font-medium mb-2">Payment</div>
@@ -760,15 +867,23 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
               </button>
 
               <button
+                disabled={mode === "delivery"}
                 className={`px-3 py-2 border rounded-xl ${
                   payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""
-                }`}
-                onClick={() => setPayment("cod")}
+                } ${mode === "delivery" ? "opacity-50 cursor-not-allowed" : ""}`}
+                onClick={() => {
+                  if (mode !== "delivery") setPayment("cod");
+                }}
               >
                 Cash on Delivery
               </button>
             </div>
-            <p className="text-xs text-gray-600 mt-2">
+            {mode === "delivery" && (
+              <p className="text-xs text-red-600 mt-2">
+                Cash on Delivery is not available for Other Delivery.
+              </p>
+            )}
+            <p className="text-xs text-gray-600 mt-1">
               (Integrate Razorpay/Stripe on the server side)
             </p>
           </div>
@@ -786,6 +901,7 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
     </div>
   );
 }
+
 
 
 function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
@@ -952,10 +1068,12 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
           },
           fulfilment: {
             mode: payload.mode,
+            door: payload.door,
             address1: payload.address1,
             address2: payload.address2,
             city: payload.city,
             pin: payload.pin,
+            apartment: payload.apartment,
           },
           payment: {
             method: payload.payment,
