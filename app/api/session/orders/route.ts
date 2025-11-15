@@ -4,6 +4,11 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    
+    console.log(
+       'DB HOST AT RUNTIME:',
+       process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).host : 'NO DATABASE_URL'
+    );
 
     const {
       customer,   // { name, phone, email }
