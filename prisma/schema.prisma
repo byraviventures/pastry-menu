@@ -2,7 +2,7 @@ generator client {
   provider = "prisma-client-js"
 }
 
-atasource db {
+datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL") // optional, only for prisma migrate/db push
