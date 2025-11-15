@@ -45,31 +45,46 @@ export async function POST(req: Request) {
 
     // --- 2) Create ORDER first (without items) -----------------------------
     const order = await prisma.order.create({
-      data: {
-        customerId: customerRecord.id,
-        status: 'PENDING',
+  data: {
+    customerId: customerRecord.id,
+    status: 'PENDING',
+    fulfilmentMode: fulfilment.mode === 'pickup' ? 'PICKUP' : 'DELIVERY',
+    timeSlot,
+    paymentMethod: payment.method === 'online' ? 'ONLINE' : 'COD',
+    paymentStatus: 'PENDING',
 
-        // map fulfilment + payment enums to DB values
-        fulfilmentMode:
-          fulfilment.mode === 'pickup' ? 'PICKUP' : 'DELIVERY',
-        timeSlot,
-        paymentMethod:
-          payment.method === 'online' ? 'ONLINE' : 'COD',
-        paymentStatus: 'PENDING',
+    door: fulfilment.door ?? null,
+    addressLine1: fulfilment.address1 ?? null,
+    addressLine2: fulfilment.address2 ?? null,
+    city: fulfilment.city ?? null,
+    pin: fulfilment.pin ?? null,
+    apartment: fulfilment.apartment ?? null,
 
-        door: fulfilment.door ?? null,
-        addressLine1: fulfilment.address1 ?? null,
-        addressLine2: fulfilment.address2 ?? null,
-        city: fulfilment.city ?? null,
-        pin: fulfilment.pin ?? null,
-        apartment: fulfilment.apartment ?? null,
+    subtotal: totals.subtotal,
+    discount: totals.discount ?? 0,
+    total: totals.total,
+    promoCode: totals.promoCode ?? null,
 
-        subtotal: totals.subtotal,
-        discount: totals.discount ?? 0,
-        total: totals.total,
-        promoCode: totals.promoCode ?? null,
-      },
-    });
+    items: {
+      create: cart.map((line: any) => ({
+        productId: line.id,
+        productName: line.name,
+        variantLabel: line.variant?.label ?? null,
+        addonsJson: JSON.stringify(
+          (line.addons ?? []).map((a: any) => ({
+            id: a.id,
+            label: a.label,
+            price: a.price,
+          }))
+        ),
+        unitPrice: line.total,
+        quantity: line.qty,
+        lineTotal: line.total * line.qty,
+      })),
+    },
+  },
+});
+
 
     // --- 3) Create ORDER ITEMS referencing order.id ------------------------
     await prisma.orderItem.createMany({
