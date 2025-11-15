@@ -1057,7 +1057,7 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
       const discount = 0; // wire in promo if needed
       const total = subtotal - discount;
 
-      const res = await fetch("/api/orders", {
+      const res = await fetch("/api/session/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

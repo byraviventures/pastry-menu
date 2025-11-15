@@ -26,10 +26,12 @@ model Order {
   paymentMethod  PaymentMethod
   paymentStatus  PaymentStatus @default(PENDING)
 
+  door           String?
   addressLine1   String?
   addressLine2   String?
   city           String?
   pin            String?
+  apartment      String?
 
   subtotal       Int      // store in paise if you want; here: rupees
   discount       Int      @default(0)
