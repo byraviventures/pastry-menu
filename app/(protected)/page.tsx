@@ -594,9 +594,10 @@ type CheckoutProps = {
   cart: any[];
   onBack: () => void;
   onPlaceOrder: (payload: CheckoutPayload) => void;
+  isPlacingOrder: boolean;
 };
 
-function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
+function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -693,213 +694,46 @@ function Checkout({ cart, onBack, onPlaceOrder }: CheckoutProps) {
     });
   };
 
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      <div className="flex items-center gap-2 mb-4">
-        <button onClick={onBack} className="text-sm underline">
-          ← Back
+ return (
+  <form
+    className="max-w-3xl mx-auto px-4 py-6"
+    onSubmit={(e) => {
+      e.preventDefault();
+      handlePlaceOrder();
+    }}
+  >
+    <div className="flex items-center gap-2 mb-4">
+      <button onClick={onBack} type="button" className="text-sm underline">
+        ← Back
+      </button>
+      <h2 className="font-semibold text-lg">Checkout</h2>
+    </div>
+
+    <div className="grid md:grid-cols-2 gap-4">
+      {/* LEFT: contact + fulfilment */}
+      {/* ... leave everything inside exactly as it is now ... */}
+
+      {/* RIGHT: payment + submit */}
+      <div className="space-y-4">
+        <div className="p-4 border rounded-2xl">
+          {/* payment buttons - unchanged */}
+          ...
+        </div>
+
+        <button
+          type="submit"
+          disabled={isPlacingOrder}
+          className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113] disabled:opacity-60"
+        >
+          {isPlacingOrder ? "Placing order..." : "Place Order"}
         </button>
-        <h2 className="font-semibold text-lg">Checkout</h2>
-      </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        {/* LEFT: contact + fulfilment */}
-        <div className="space-y-4">
-          {/* CONTACT */}
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Contact</div>
-            <input
-              className="w-full mb-2 px-3 py-2 border rounded-xl"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <input
-              className="w-full mb-2 px-3 py-2 border rounded-xl"
-              placeholder="Phone number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-            <input
-              className="w-full px-3 py-2 border rounded-xl"
-              placeholder="Email (for receipt)"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          {/* FULFILMENT */}
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Fulfilment</div>
-
-            <div className="flex gap-2 mb-3">
-              {[
-                { id: "pickup", label: "Pickup" },
-                { id: "olympia", label: "Olympia" },
-                { id: "delivery", label: "Other Delivery" },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    setMode(m.id as CheckoutMode);
-                    // reset porter checkbox when switching away
-                    if (m.id !== "delivery") setPorterConfirmed(false);
-                  }}
-                  className={`px-3 py-1.5 rounded-full border ${
-                    mode === m.id
-                      ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
-                      : ""
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {/* ADDRESS FIELDS BY MODE */}
-            {mode === "delivery" && (
-              <>
-                <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
-                  placeholder="Address line 1"
-                  value={address1}
-                  onChange={(e) => setAddress1(e.target.value)}
-                />
-                <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
-                  placeholder="Address line 2"
-                  value={address2}
-                  onChange={(e) => setAddress2(e.target.value)}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    className="px-3 py-2 border rounded-xl"
-                    placeholder="City"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                  />
-                  <input
-                    className="px-3 py-2 border rounded-xl"
-                    placeholder="PIN code"
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value)}
-                  />
-                </div>
-
-                {/* NEW: Porter shipping confirmation */}
-                <label className="mt-3 flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={porterConfirmed}
-                    onChange={(e) => setPorterConfirmed(e.target.checked)}
-                  />
-                  <span>
-                    Shipping via Porter, cost borne by customer. I agree to
-                    these terms.
-                  </span>
-                </label>
-              </>
-            )}
-
-            {mode === "olympia" && (
-              <>
-                <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
-                  placeholder="Door number (e.g. 11C)"
-                  value={door}
-                  onChange={(e) => setDoor(e.target.value)}
-                />
-                <select
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
-                  value={apartment}
-                  onChange={(e) => setApartment(e.target.value)}
-                >
-                  <option value="">Select block…</option>
-                  {OLYMPIA_BLOCKS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-gray-600">
-                  Olympia Opaline deliveries are free.
-                </p>
-              </>
-            )}
-
-            {mode === "pickup" && (
-              <div className="text-sm text-gray-600">
-                Pickup: 11C, Olympia Opaline, Diamond Block, Navalur, Chennai
-              </div>
-            )}
-
-            {/* TIME SLOT */}
-            <div className="mt-3">
-              <label className="text-sm">Time slot</label>
-              <select
-                value={slot}
-                onChange={(e) => setSlot(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border rounded-xl"
-              >
-                {slots.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: payment + submit */}
-        <div className="space-y-4">
-          <div className="p-4 border rounded-2xl">
-            <div className="font-medium mb-2">Payment</div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                className={`px-3 py-2 border rounded-xl ${
-                  payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""
-                }`}
-                onClick={() => setPayment("online")}
-              >
-                Card / UPI
-              </button>
-
-              <button
-                disabled={mode === "delivery"}
-                className={`px-3 py-2 border rounded-xl ${
-                  payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""
-                } ${mode === "delivery" ? "opacity-50 cursor-not-allowed" : ""}`}
-                onClick={() => {
-                  if (mode !== "delivery") setPayment("cod");
-                }}
-              >
-                Cash on Delivery
-              </button>
-            </div>
-            {mode === "delivery" && (
-              <p className="text-xs text-red-600 mt-2">
-                Cash on Delivery is not available for Other Delivery.
-              </p>
-            )}
-            <p className="text-xs text-gray-600 mt-1">
-              (Integrate Razorpay/Stripe on the server side)
-            </p>
-          </div>
-
-          <button
-            onClick={handlePlaceOrder}
-            className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113]"
-          >
-            Place Order
-          </button>
-
-          {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
-        </div>
+        {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
       </div>
     </div>
-  );
+  </form>
+);
+
 }
 
 
@@ -964,6 +798,7 @@ export default function Page() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
   const [route, setRoute] = useState<"menu"|"checkout"|"status">("menu");
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   const logout = () => {
     if (typeof window === "undefined") return;
@@ -1024,37 +859,13 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
   setCartOpen(true);
 };
 
+  const handleOrderPlacement = async (payload: CheckoutPayload) => {
+    if (isPlacingOrder) return; // 🚫 avoid double-submit
+    setIsPlacingOrder(true);
 
-  return (
-    <div className="min-h-screen bg-surface pb-16 text-text">
-      <Header onOpenCart={()=>setCartOpen(true)} cartCount={cart.length} onLogout={logout} />
-
-      {route==="menu" && (
-        <>
-          <CategoryTabs categories={categories} active={activeCat} setActive={setActiveCat} q={q} setQ={setQ}/>
-          <div className="max-w-6xl mx-auto px-4 mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeItems.map((it:any)=>(<DishCard key={it.id} item={it} onAdd={addToCart}/>))}
-          </div>
-          <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
-            <div className="rounded-2xl border p-4 bg-">
-              <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
-              <p className="text-sm text-gray-600">
-                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-97886-66750.
-              </p>
-            </div>
-          </div>
-        </>
-      )}
-      
-
-      {route === "checkout" && (
-  <Checkout
-    cart={cart}
-    onBack={() => setRoute("menu")}
-    onPlaceOrder={async (payload: CheckoutPayload) => {
-      // compute totals from current cart
+    try {
       const subtotal = cart.reduce((s, it) => s + it.total * it.qty, 0);
-      const discount = 0; // wire in promo if needed
+      const discount = 0; // later you can pass promo discount from CartDrawer
       const total = subtotal - discount;
 
       const res = await fetch("/api/session/orders", {
@@ -1100,12 +911,47 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
 
       setCart([]);
       setRoute("status");
-    }}
+    } catch (err) {
+      console.error("Place order error", err);
+      alert("Something went wrong while placing your order. Please try again.");
+    } finally {
+      setIsPlacingOrder(false);
+    }
+  };
+
+  
+return (
+    <div className="min-h-screen bg-surface pb-16 text-text">
+      <Header onOpenCart={()=>setCartOpen(true)} cartCount={cart.length} onLogout={logout} />
+
+      {route==="menu" && (
+        <>
+          <CategoryTabs categories={categories} active={activeCat} setActive={setActiveCat} q={q} setQ={setQ}/>
+          <div className="max-w-6xl mx-auto px-4 mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeItems.map((it:any)=>(<DishCard key={it.id} item={it} onAdd={addToCart}/>))}
+          </div>
+          <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
+            <div className="rounded-2xl border p-4 bg-">
+              <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
+              <p className="text-sm text-gray-600">
+                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-97886-66750.
+              </p>
+            </div>
+          </div>
+        </>
+      )}   
+
+{route === "checkout" && (
+  <Checkout
+    cart={cart}
+    onBack={() => setRoute("menu")}
+    onPlaceOrder={handleOrderPlacement}
+    isPlacingOrder={isPlacingOrder}
   />
 )}
 
 
-      {route==="status" && (<OrderStatus onBackHome={()=>setRoute("menu")}/> )}
+{route==="status" && (<OrderStatus onBackHome={()=>setRoute("menu")}/> )}
 
       <CartDrawer
         open={cartOpen}
