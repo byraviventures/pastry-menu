@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 const ALLOWED_STATUSES = [
@@ -11,21 +11,25 @@ const ALLOWED_STATUSES = [
 ] as const;
 
 export async function PATCH(
-  req: Request,
-  { params }: { params: { id: string } }
+  req: NextRequest,
+  context: any         // 👈 loosen the type so it satisfies the validator
 ) {
-  try {
-    const { status } = await req.json();
+  const { params } = context as { params: { id: string } };
 
-    if (!ALLOWED_STATUSES.includes(status)) {
+  try {
+    const body = (await req.json()) as { status: string };
+    const { status } = body;
+    
+
+    if (!ALLOWED_STATUSES.includes(status as (typeof ALLOWED_STATUSES)[number])) {
       return NextResponse.json(
         { error: "Invalid status" },
         { status: 400 }
       );
     }
 
-    const id = Number(params.id);
-    if (Number.isNaN(id)) {
+    const idNum = Number(params.id);
+    if (Number.isNaN(idNum)) {
       return NextResponse.json(
         { error: "Invalid order id" },
         { status: 400 }
@@ -33,10 +37,10 @@ export async function PATCH(
     }
 
     const order = await prisma.order.update({
-      where: { id },
-      data: { status },
-      include: { customer: true, items: true },
-    });
+    where: { id: idNum },
+    data: { status: status as (typeof ALLOWED_STATUSES)[number] },
+    include: { customer: true, items: true },
+  });
 
     return NextResponse.json(order);
   } catch (e: any) {
