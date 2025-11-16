@@ -204,7 +204,7 @@ function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#721113]/90 backdrop-blur border-b border-[#721113]">
+    <header className="sticky top-0 z-40 bg-[#721113] backdrop-blur border-b border-[#721113]">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
         {/* LEFT: profile button */}
         <button
@@ -218,13 +218,10 @@ function Header({
         <div className="flex-1 flex justify-center">
           <div className="flex items-center gap-2">
             <img
-              src="/Logo.png"
+              src="/Logofull.png"
               alt="Brulée logo"
               className="w-10 h-10 rounded-xl object-cover"
             />
-            <div className="font-bold text-[#E2C4A6]">
-              Brulée – Patisserie &amp; Boulangerie
-            </div>
           </div>
         </div>
 
