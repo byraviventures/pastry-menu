@@ -205,22 +205,22 @@ function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-[#721113] backdrop-blur border-b border-[#721113]">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+      <div className="max-w-6xl mx-auto px-5 py-1 flex items-center gap-3">
         {/* LEFT: profile button */}
         <button
           onClick={onOpenProfile}
-          className="px-3 py-1 text-xs rounded-full border border-[#ede0d1]/40 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+          className="px-4 py-1 text-xs rounded-full border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
         >
           My Brulée
         </button>
 
         {/* CENTER: logo */}
         <div className="flex-1 flex justify-center">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <img
               src="/Logofull.png"
               alt="Brulée logo"
-              className="w-10 h-10 rounded-xl object-cover"
+              className="w-30 h-30 rounded-xl object-cover"
             />
           </div>
         </div>
