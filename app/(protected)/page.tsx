@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
 import React, { useMemo, useState } from "react";
 
-// === Site Settings (edit freely) ==========================================
+// === Site Settings (you can use these later in UI if you want) ============
 const SITE = {
   name: "Brulée – Patisserie & Boulangerie",
   hours: "Open • 12:00–22:00",
@@ -12,86 +12,205 @@ const SITE = {
 
 const CURRENCY = "₹";
 const TAX_RATE = "0";
-const DELIVERY_FEE = "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer.";
+const DELIVERY_FEE =
+  "Olympia Opaline: Free Delivery. Other locations: Shipping via Porter, cost borne by customer.";
 
-/* Minimal Cloud Kitchen Page (client component) */
+type CheckoutMode = "pickup" | "olympia" | "delivery";
 
-type CartLine = {
-  key: string;          // unique key for product + variant + addons
-  item: any;            // original menu item
-  variantId: string;
-  variantLabel?: string;
-  addons: any[];        // selected addon objects
-  qty: number;
-  unitTotal: number;    // price for ONE item with its addons/variant
+type CheckoutPayload = {
+  name: string;
+  phone: string;
+  email?: string;
+  mode: CheckoutMode;
+  door?: string;
+  address1?: string;
+  address2?: string;
+  city?: string;
+  pin?: string;
+  payment: "online" | "cod";
+  apartment?: string;
+  slot: string;
+  promoCode?: string;
+};
+
+type CheckoutProps = {
+  cart: any[];
+  onBack: () => void;
+  onPlaceOrder: (payload: CheckoutPayload) => void;
+  isPlacingOrder: boolean;
 };
 
 const MENU = [
-  { id: "cat_Tiramisu", name: "Tiramisu", items: [
-    { id: "Classic Tiramisu", name: "Classic Tiramisu", available: true, desc: "Layers of espresso-soaked savoiardi and creamy, rich mascarpone, dusted with cocoa.", veg: true, price: 300,
-      img: "/Menu/Classic.png",
-      variants: [{id:"Small",label:"Signature",delta:0,available: true},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: []
-    },
-    { id: "Biscoff Tiramisu", name: "Lotus Biscoff Tiramisu", available: true, desc: "Layers of evaporated milk-soaked savoiardi and Biscoff-blended mascarpone, finished with a Biscoff ganache", veg: true, price: 350,
-      img: "/Menu/Lotus.png",
-      variants: [{id:"Small",label:"Signature",delta:0,available: true},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: []
-    },
-    { id: "Mango Tiramisu", name: "Mango Tiramisu", available: true, desc: "Layers of evaporated milk-soaked savoiardi and Mango-blended mascarpone, finished with a Mango gel couli", veg: true, price: 350,
-      img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
-      variants: [{id:"Small",label:"Signature",delta:0,available: true},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: []
-    },
-    { id: "Raffaelo Tiramisu", name: "Raffaelo Tiramisu", available: false, desc: "Layers of Almond milk-soaked savoiardi and Coconut-blended mascarpone, finished with a white chocolate Ganache, Dry coconut", veg: true, price: 400,
-      img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
-      variants: [{id:"Small",label:"Signature",delta:0,available: false},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: []
-    }
-  ]},
-  { id: "cat_Cheesecake", name: "Cheesecake", items: [
-    { id: "No-Bake Classic", name: "Classic New York Cheesecake", available: true, desc: "A rich, velvety smooth cheesecake with a signature tangy finish", veg: true, price: 300,
-      img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
-      variants: [{id:"Small",label:"Signature",delta:0,available: true},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: [{id:"berries",label:"Berry Compote",price:30,available: true},{id:"Mango",label:"Mango Jelly",price:30,available: true}]
-    },
-    { id: "No-Bake Dark", name: "Dark Chocolate New York Cheesecake", available: true, desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish", veg: true, price: 350,
-      img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
-      variants: [{id:"Small",label:"Signature",delta:0,available: true},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: [{id:"Callets",label:"Dark Chocolate Callets",price:50,available: true}]
-    },
-    { id: "No-Bake Filter", name: "Filter Coffee New York Cheesecake", available: false, desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish", veg: true, price: 350,
-      img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
-      variants: [{id:"Small",label:"Signature",delta:0,available: false},{id:"Large",label:"Celebration",delta:400,available: false}],
-      addons: [{id:"Callets",label:"Coffee Ganache",price:50,available: false}]
-    }
-  ]}
+  {
+    id: "cat_Tiramisu",
+    name: "Tiramisu",
+    items: [
+      {
+        id: "Classic Tiramisu",
+        name: "Classic Tiramisu",
+        available: true,
+        desc: "Layers of espresso-soaked savoiardi and creamy, rich mascarpone, dusted with cocoa.",
+        veg: true,
+        price: 300,
+        img: "/Menu/Classic.png",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: true },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [],
+      },
+      {
+        id: "Biscoff Tiramisu",
+        name: "Lotus Biscoff Tiramisu",
+        available: true,
+        desc: "Layers of evaporated milk-soaked savoiardi and Biscoff-blended mascarpone, finished with a Biscoff ganache",
+        veg: true,
+        price: 350,
+        img: "/Menu/Lotus.png",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: true },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [],
+      },
+      {
+        id: "Mango Tiramisu",
+        name: "Mango Tiramisu",
+        available: true,
+        desc: "Layers of evaporated milk-soaked savoiardi and Mango-blended mascarpone, finished with a Mango gel couli",
+        veg: true,
+        price: 350,
+        img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: true },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [],
+      },
+      {
+        id: "Raffaelo Tiramisu",
+        name: "Raffaelo Tiramisu",
+        available: false,
+        desc: "Layers of Almond milk-soaked savoiardi and Coconut-blended mascarpone, finished with a white chocolate Ganache, Dry coconut",
+        veg: true,
+        price: 400,
+        img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: false },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [],
+      },
+    ],
+  },
+  {
+    id: "cat_Cheesecake",
+    name: "Cheesecake",
+    items: [
+      {
+        id: "No-Bake Classic",
+        name: "Classic New York Cheesecake",
+        available: true,
+        desc: "A rich, velvety smooth cheesecake with a signature tangy finish",
+        veg: true,
+        price: 300,
+        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: true },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [
+          { id: "berries", label: "Berry Compote", price: 30, available: true },
+          { id: "Mango", label: "Mango Jelly", price: 30, available: true },
+        ],
+      },
+      {
+        id: "No-Bake Dark",
+        name: "Dark Chocolate New York Cheesecake",
+        available: true,
+        desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish",
+        veg: true,
+        price: 350,
+        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: true },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [
+          {
+            id: "Callets",
+            label: "Dark Chocolate Callets",
+            price: 50,
+            available: true,
+          },
+        ],
+      },
+      {
+        id: "No-Bake Filter",
+        name: "Filter Coffee New York Cheesecake",
+        available: false,
+        desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish",
+        veg: true,
+        price: 350,
+        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        variants: [
+          { id: "Small", label: "Signature", delta: 0, available: false },
+          { id: "Large", label: "Celebration", delta: 400, available: false },
+        ],
+        addons: [
+          {
+            id: "Callets",
+            label: "Coffee Ganache",
+            price: 50,
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
 ];
 
-const currency = (n:number) => `₹${n.toFixed(0)}`;
-function calcItemTotal(base:number, variantDelta:number, selectedAddons:{price:number}[]) {
+const currency = (n: number) => `₹${n.toFixed(0)}`;
+
+function calcItemTotal(
+  base: number,
+  variantDelta: number,
+  selectedAddons: { price: number }[]
+) {
   return base + variantDelta + selectedAddons.reduce((s, a) => s + a.price, 0);
 }
 
-function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartCount:number; onLogout:()=>void; }) {
-  const [activeSection, setActiveSection] = useState<"contact" | "about" | "Delivery" | null>( null );
+/* ------------------------------------------------------------------------ */
+/* HEADER                                                                   */
+/* ------------------------------------------------------------------------ */
+
+function Header({
+  onOpenCart,
+  cartCount,
+}: {
+  onOpenCart: () => void;
+  cartCount: number;
+  onLogout: () => void; // not used but kept for compatibility
+}) {
+  const [activeSection, setActiveSection] = useState<
+    "contact" | "about" | "Delivery" | null
+  >(null);
+
   const toggleSection = (section: "contact" | "about" | "Delivery") => {
     setActiveSection((prev) => (prev === section ? null : section));
   };
 
   const logout = () => {
-    // same logic as your other logout
     localStorage.removeItem("userEmail");
     document.cookie = "userEmail=; Max-Age=0; path=/;";
     window.location.href = "/login";
   };
 
-   return (
+  return (
     <header className="sticky top-0 z-40 bg-[#721113]/90 backdrop-blur border-b border-[#721113]">
-      {/* TOP BAR --------------------------------------------------------- */}
+      {/* TOP BAR */}
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
         <div className="flex items-center gap-2">
-          {/* logo */}
           <img
             src="/Logo.png"
             alt="Brulée logo"
@@ -102,7 +221,6 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
           </div>
         </div>
 
-        {/* right side buttons */}
         <div className="ml-auto flex items-center gap-3">
           <button
             onClick={logout}
@@ -119,7 +237,7 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
         </div>
       </div>
 
-      {/* SECOND BAR: CONTACT / ABOUT ------------------------------------ */}
+      {/* SECOND BAR */}
       <div className="border-t border-[#5a0d0f] bg-[#721113]">
         <div className="max-w-6xl mx-auto px-4 flex justify-center gap-4 py-1">
           <button
@@ -155,13 +273,13 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
         </div>
       </div>
 
-      {/* DROPDOWN PANEL (pushes page down) ------------------------------ */}
+      {/* DROPDOWNS */}
       {activeSection === "contact" && (
         <div className="border-t border-[#721113] bg-[#ede0d1]">
           <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
             <div>
               <div className="font-semibold text-[#721113]">Working Hours</div>
-              <div> Mon - Sun • 12:00 – 22:00</div>
+              <div>Mon - Sun • 12:00 – 22:00</div>
             </div>
             <div>
               <div className="font-semibold text-[#721113]">Location</div>
@@ -177,12 +295,12 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
               >
                 @bruleeindia
               </a>
-              <div className="font-semibold text-[#721113]">E-mail</div>
+              <div className="font-semibold text-[#721113] mt-2">E-mail</div>
               <div>byraviventures@gmail.com</div>
             </div>
             <div>
               <div className="font-semibold text-[#721113]">Contact</div>
-              <div>+91-97886 66750/ +91-91501 75026</div>
+              <div>+91-97886 66750 / +91-91501 75026</div>
             </div>
           </div>
         </div>
@@ -191,7 +309,8 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
       {activeSection === "Delivery" && (
         <div className="border-t border-[#721113] bg-[#ede0d1]">
           <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
-            Olympia Opaline: Free Delivery. Other Locations: Shipping via Porter, Cost borne by Customer
+            Olympia Opaline: Free Delivery. Other Locations: Shipping via
+            Porter, Cost borne by Customer
           </div>
         </div>
       )}
@@ -209,29 +328,54 @@ function Header({ onOpenCart, cartCount, onLogout }:{ onOpenCart:()=>void; cartC
   );
 }
 
+/* ------------------------------------------------------------------------ */
+/* CATEGORY TABS                                                            */
+/* ------------------------------------------------------------------------ */
+
 function CategoryTabs({
-  categories, active, setActive, q, setQ
-}:{
-  categories:{id:string;name:string}[];
-  active:string; setActive:(id:string)=>void;
-  q:string; setQ:(s:string)=>void;
+  categories,
+  active,
+  setActive,
+  q,
+  setQ,
+}: {
+  categories: { id: string; name: string }[];
+  active: string;
+  setActive: (id: string) => void;
+  q: string;
+  setQ: (s: string) => void;
 }) {
   return (
     <div className="max-w-6xl mx-auto px-4 mt-4">
       <div className="flex flex-wrap items-center gap-2">
         {categories.map((c) => (
-          <button key={c.id} onClick={() => setActive(c.id)}
-            className={`px-3 py-1.5 rounded-full border ${active===c.id ? "bg-[#721113] text-[#ede0d1] border-[#ede0d1]":"hover:bg-gray-100"}`}>
+          <button
+            key={c.id}
+            onClick={() => setActive(c.id)}
+            className={`px-3 py-1.5 rounded-full border ${
+              active === c.id
+                ? "bg-[#721113] text-[#ede0d1] border-[#ede0d1]"
+                : "hover:bg-gray-100"
+            }`}
+          >
             {c.name}
           </button>
         ))}
         <div className="ml-auto" />
-        <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search menu…"
-          className="w-full md:w-64 px-3 py-2 rounded-xl border" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search menu…"
+          className="w-full md:w-64 px-3 py-2 rounded-xl border"
+        />
       </div>
     </div>
   );
 }
+
+/* ------------------------------------------------------------------------ */
+/* DISH CARD                                                                */
+/* ------------------------------------------------------------------------ */
 
 function DishCard({
   item,
@@ -240,10 +384,11 @@ function DishCard({
   item: any;
   onAdd: (item: any, variant: any, addons: any[], total: number) => void;
 }) {
-  const [variant, setVariant] = useState<string>(item.variants?.[0]?.id || "std");
+  const [variant, setVariant] = useState<string>(
+    item.variants?.[0]?.id || "std"
+  );
   const [addons, setAddons] = useState<string[]>([]);
 
-  // Availability flags
   const productAvailable = item.available !== false;
 
   const variantObj = useMemo(() => {
@@ -262,10 +407,12 @@ function DishCard({
 
   return (
     <div className="rounded-2xl border border-line shadow-sm overflow-hidden bg-surfaceAlt">
-      {/* Image with optional SOLD OUT overlay */}
       <div className="relative">
-        {/* use a valid Tailwind height like h-64 (not h-65) */}
-        <img src={item.img} alt={item.name} className="h-64 w-full object-cover" />
+        <img
+          src={item.img}
+          alt={item.name}
+          className="h-64 w-full object-cover"
+        />
         {!productAvailable && (
           <div className="absolute inset-0 bg-black/40 grid place-items-center">
             <span className="px-3 py-1 rounded-full bg-[#721113]/80 backdrop-blur text-[#ede0d1] text-xs font-semibold">
@@ -321,7 +468,11 @@ function DishCard({
                 <label
                   key={a.id}
                   className={`px-3 py-1.5 rounded-full border text-sm select-none border-line
-                    ${aAvail ? "cursor-pointer bg-surfaceAlt" : "opacity-50 cursor-not-allowed"}`}
+                    ${
+                      aAvail
+                        ? "cursor-pointer bg-surfaceAlt"
+                        : "opacity-50 cursor-not-allowed"
+                    }`}
                 >
                   <input
                     type="checkbox"
@@ -330,7 +481,9 @@ function DishCard({
                     checked={checked}
                     onChange={(e) =>
                       setAddons((prev) =>
-                        e.target.checked ? [...prev, a.id] : prev.filter((x) => x !== a.id)
+                        e.target.checked
+                          ? [...prev, a.id]
+                          : prev.filter((x) => x !== a.id)
                       )
                     }
                   />
@@ -342,7 +495,6 @@ function DishCard({
           </div>
         )}
 
-        {/* Add to Cart */}
         <button
           onClick={() => canAdd && onAdd(item, variantObj, addonObjs, total)}
           disabled={!canAdd}
@@ -360,6 +512,10 @@ function DishCard({
   );
 }
 
+/* ------------------------------------------------------------------------ */
+/* CART DRAWER                                                              */
+/* ------------------------------------------------------------------------ */
+
 function CartDrawer({
   open,
   onClose,
@@ -373,19 +529,15 @@ function CartDrawer({
   setCart: (fn: any) => void;
   onCheckout: () => void;
 }) {
-  // 💰 use unit price * qty
   const subtotal = cart.reduce((s, it) => s + it.total * it.qty, 0);
-
   const canCheckout = cart.length > 0;
 
   const [promo, setPromo] = useState("");
   const [promoStatus, setPromoStatus] = useState<string | null>(null);
   const [discount, setDiscount] = useState(0);
 
-  // ✅ total after discount
   const total = Math.max(0, subtotal - discount);
 
-  // ✅ promo-code logic
   const applyPromo = () => {
     const code = promo.trim().toUpperCase();
     if (!code) {
@@ -395,11 +547,9 @@ function CartDrawer({
     }
 
     if (code === "BRULEE50") {
-      // flat ₹50 off
       setDiscount(50);
       setPromoStatus("BRULEE50 applied: ₹50 off.");
     } else if (code === "BRULEE10") {
-      // 10% off subtotal
       const d = Math.round(subtotal * 0.1);
       setDiscount(d);
       setPromoStatus("BRULEE10 applied: 10% off.");
@@ -409,14 +559,13 @@ function CartDrawer({
     }
   };
 
-  // 🔁 change quantity or remove if hits 0
   const updateQty = (lineKey: string, delta: number) => {
     setCart((prev: any[]) =>
       prev
         .map((line) =>
           line.lineKey === lineKey ? { ...line, qty: line.qty + delta } : line
         )
-        .filter((line) => line.qty > 0) // remove if qty <= 0
+        .filter((line) => line.qty > 0)
     );
   };
 
@@ -433,169 +582,149 @@ function CartDrawer({
         onClick={onClose}
       />
       <div
-  className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#721113]/80 backdrop-blur border-b border-gray-200 shadow-xl transition-transform ${
-    open ? "translate-x-0" : "translate-x-full"
-  }`}
->
-  {/* Make the whole drawer a vertical flex layout */}
-  <div className="flex flex-col h-full">
-    {/* HEADER (fixed height) */}
-    <div className="p-4 border-b flex items-center justify-between">
-      <h2 className="font-semibold text-[#ede0d1]">Your Cart</h2>
-      <button
-        onClick={onClose}
-        className="text-sm underline text-[#ede0d1]"
+        className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#721113]/80 backdrop-blur border-b border-gray-200 shadow-xl transition-transform ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
       >
-        Close
-      </button>
-    </div>
-
-    {/* ITEMS (scrollable area) */}
-    <div className="flex-1 p-4 space-y-4 overflow-y-auto">
-      {cart.length === 0 ? (
-        <p className="text-sm text-[#ede0d1]">Cart is empty.</p>
-      ) : (
-        cart.map((it: any) => (
-          <div
-            key={it.lineKey}
-            className="flex gap-3 border rounded-xl p-3 bg-[#ede0d1]/60 backdrop-blur border-bold border-[#721113]"
-          >
-            <img
-              src={it.img}
-              alt={it.name}
-              className="w-19 h-19 object-cover rounded-lg"
-            />
-            <div className="flex-1">
-              <div className="font-medium">{it.name}</div>
-              <div className="text-xs text-[#721113]">
-                {it.variant?.label}
-              </div>
-              {it.addons?.length ? (
-                <div className="text-xs text-[#721113]">
-                  Add-ons: {it.addons.map((a: any) => a.label).join(", ")}
-                </div>
-              ) : null}
-              <div className="mt-1 flex items-center justify-between">
-                <div className="font-semibold">
-                  {currency(it.total * it.qty)}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    className="px-2 py-1 border rounded"
-                    onClick={() => updateQty(it.lineKey, -1)}
-                  >
-                    -
-                  </button>
-                  <div className="min-w-6 text-center">{it.qty}</div>
-                  <button
-                    className="px-2 py-1 border rounded"
-                    onClick={() => updateQty(it.lineKey, +1)}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-              <button
-                onClick={() => removeLine(it.lineKey)}
-                className="mt-1 text-xs text-red-600 underline"
-              >
-                Remove
-              </button>
-            </div>
+        <div className="flex flex-col h-full">
+          {/* HEADER */}
+          <div className="p-4 border-b flex items-center justify-between">
+            <h2 className="font-semibold text-[#ede0d1]">Your Cart</h2>
+            <button
+              onClick={onClose}
+              className="text-sm underline text-[#ede0d1]"
+            >
+              Close
+            </button>
           </div>
-        ))
-      )}
-    </div>
 
-    {/* FOOTER stays fixed at bottom, with promo + checkout */}
-    <div className="p-5 border-t space-y-4 bg-[#721113]/5 backdrop-blur">
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-[#ede0d1]">Subtotal</span>
-        <span className="font-semibold text-[#ede0d1]">
-          {currency(subtotal)}
-        </span>
-      </div>
-
-      {cart.length > 0 && (
-        <>
-          <div className="space-y-2">
-            <label className="text-xs text-[#ede0d1]/80">Promo code</label>
-            <div className="flex gap-2">
-              <input
-                value={promo}
-                onChange={(e) => setPromo(e.target.value)}
-                placeholder="e.g. BRULEE50"
-                className="flex-1 px-3 py-2 rounded-xl border border-[#ede0d1]/40 bg-[#ede0d1]/10 text-[#ede0d1] placeholder:text-[#ede0d1]/50"
-              />
-              <button
-                onClick={applyPromo}
-                className="px-3 py-2 rounded-xl bg-[#ede0d1] text-[#721113] text-sm font-semibold"
-              >
-                Apply
-              </button>
-            </div>
-            {promoStatus && (
-              <p className="text-xs text-[#ede0d1]">{promoStatus}</p>
+          {/* ITEMS */}
+          <div className="flex-1 p-4 space-y-4 overflow-y-auto">
+            {cart.length === 0 ? (
+              <p className="text-sm text-[#ede0d1]">Cart is empty.</p>
+            ) : (
+              cart.map((it: any) => (
+                <div
+                  key={it.lineKey}
+                  className="flex gap-3 border rounded-xl p-3 bg-[#ede0d1]/60 backdrop-blur border-bold border-[#721113]"
+                >
+                  <img
+                    src={it.img}
+                    alt={it.name}
+                    className="w-19 h-19 object-cover rounded-lg"
+                  />
+                  <div className="flex-1">
+                    <div className="font-medium">{it.name}</div>
+                    <div className="text-xs text-[#721113]">
+                      {it.variant?.label}
+                    </div>
+                    {it.addons?.length ? (
+                      <div className="text-xs text-[#721113]">
+                        Add-ons:{" "}
+                        {it.addons.map((a: any) => a.label).join(", ")}
+                      </div>
+                    ) : null}
+                    <div className="mt-1 flex items-center justify-between">
+                      <div className="font-semibold">
+                        {currency(it.total * it.qty)}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          className="px-2 py-1 border rounded"
+                          onClick={() => updateQty(it.lineKey, -1)}
+                        >
+                          -
+                        </button>
+                        <div className="min-w-6 text-center">{it.qty}</div>
+                        <button
+                          className="px-2 py-1 border rounded"
+                          onClick={() => updateQty(it.lineKey, +1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => removeLine(it.lineKey)}
+                      className="mt-1 text-xs text-red-600 underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))
             )}
           </div>
 
-          {discount > 0 && (
-            <div className="flex items-center justify-between text-sm text-[#ede0d1]">
-              <span>Discount</span>
-              <span>-{currency(discount)}</span>
+          {/* FOOTER */}
+          <div className="p-5 border-t space-y-4 bg-[#721113]/5 backdrop-blur">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-[#ede0d1]">Subtotal</span>
+              <span className="font-semibold text-[#ede0d1]">
+                {currency(subtotal)}
+              </span>
             </div>
-          )}
 
-          <div className="flex items-center justify-between text-sm text-[#ede0d1]">
-            <span>Total</span>
-            <span className="font-semibold">{currency(total)}</span>
+            {cart.length > 0 && (
+              <>
+                <div className="space-y-2">
+                  <label className="text-xs text-[#ede0d1]/80">
+                    Promo code
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      value={promo}
+                      onChange={(e) => setPromo(e.target.value)}
+                      placeholder="e.g. BRULEE50"
+                      className="flex-1 px-3 py-2 rounded-xl border border-[#ede0d1]/40 bg-[#ede0d1]/10 text-[#ede0d1] placeholder:text-[#ede0d1]/50"
+                    />
+                    <button
+                      onClick={applyPromo}
+                      className="px-3 py-2 rounded-xl bg-[#ede0d1] text-[#721113] text-sm font-semibold"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoStatus && (
+                    <p className="text-xs text-[#ede0d1]">{promoStatus}</p>
+                  )}
+                </div>
+
+                {discount > 0 && (
+                  <div className="flex items-center justify-between text-sm text-[#ede0d1]">
+                    <span>Discount</span>
+                    <span>-{currency(discount)}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-sm text-[#ede0d1]">
+                  <span>Total</span>
+                  <span className="font-semibold">{currency(total)}</span>
+                </div>
+              </>
+            )}
+
+            <button
+              onClick={() => canCheckout && onCheckout()}
+              disabled={!canCheckout}
+              className={`font-bold w-full py-3 rounded-xl border-[#721113] ${
+                canCheckout
+                  ? "bg-[#ede0d1] text-[#721113]"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              }`}
+            >
+              Checkout
+            </button>
           </div>
-        </>
-      )}
-
-      <button
-        onClick={() => canCheckout && onCheckout()}
-        disabled={!canCheckout}
-        className={`font-bold w-full py-3 rounded-xl border-[#721113] ${
-          canCheckout
-            ? "bg-[#ede0d1] text-[#721113]"
-            : "bg-gray-300 text-gray-500 cursor-not-allowed"
-        }`}
-      >
-        Checkout
-      </button>
-    </div>
-  </div>
-</div>
-
+        </div>
+      </div>
     </div>
   );
 }
 
-type CheckoutMode = "pickup" | "olympia" | "delivery";
-
-type CheckoutPayload = {
-  name: string;
-  phone: string;
-  email?: string;
-  mode: CheckoutMode;
-  door?: string;
-  address1?: string;
-  address2?: string;
-  city?: string;
-  pin?: string;
-  payment: "online" | "cod";
-  apartment?: string;
-  slot: string;
-  promoCode?: string;
-};
-
-type CheckoutProps = {
-  cart: any[];
-  onBack: () => void;
-  onPlaceOrder: (payload: CheckoutPayload) => void;
-  isPlacingOrder: boolean;
-};
+/* ------------------------------------------------------------------------ */
+/* CHECKOUT                                                                 */
+/* ------------------------------------------------------------------------ */
 
 function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps) {
   const [name, setName] = useState("");
@@ -615,7 +744,6 @@ function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps)
   const [apartment, setApartment] = useState("");
   const [slot, setSlot] = useState("ASAP (30-45 min)");
 
-  // NEW: checkbox for Porter shipping confirmation
   const [porterConfirmed, setPorterConfirmed] = useState(false);
 
   const OLYMPIA_BLOCKS = [
@@ -694,58 +822,237 @@ function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps)
     });
   };
 
- return (
-  <form
-    className="max-w-3xl mx-auto px-4 py-6"
-    onSubmit={(e) => {
-      e.preventDefault();
-      handlePlaceOrder();
-    }}
-  >
-    <div className="flex items-center gap-2 mb-4">
-      <button onClick={onBack} type="button" className="text-sm underline">
-        ← Back
-      </button>
-      <h2 className="font-semibold text-lg">Checkout</h2>
-    </div>
+  return (
+    <form
+      className="max-w-3xl mx-auto px-4 py-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!isPlacingOrder) handlePlaceOrder();
+      }}
+    >
+      <div className="flex items-center gap-2 mb-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-sm  text-[#721113]"
+        >
+          ← Back
+        </button>
+        <h2 className="font-semibold text-lg text-[#721113]">Checkout</h2>
+      </div>
 
-    <div className="grid md:grid-cols-2 gap-4">
-      {/* LEFT: contact + fulfilment */}
-      {/* ... leave everything inside exactly as it is now ... */}
+      <div className="grid md:grid-cols-2 gap-4">
+        {/* LEFT: contact + fulfilment */}
+        <div className="space-y-4">
+          {/* CONTACT */}
+          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
+            <div className="font-medium mb-2 text-[#721113]">Contact</div>
+            <input
+              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              placeholder="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <input
+              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              placeholder="Phone number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <input
+              className="w-full px-3 py-2 border rounded-xl"
+              placeholder="Email (for receipt)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-      {/* RIGHT: payment + submit */}
-      <div className="space-y-4">
-        <div className="p-4 border rounded-2xl">
-          {/* payment buttons - unchanged */}
-          ...
+          {/* FULFILMENT */}
+          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
+            <div className="font-medium mb-2 text-[#721113]">Fulfilment</div>
+
+            <div className="flex gap-2 mb-3">
+              {[
+                { id: "pickup", label: "Pickup" },
+                { id: "olympia", label: "Olympia" },
+                { id: "delivery", label: "Other Delivery" },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMode(m.id as CheckoutMode);
+                    if (m.id !== "delivery") setPorterConfirmed(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    mode === m.id
+                      ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
+                      : "text-[#721113]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {mode === "delivery" && (
+              <>
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Address line 1"
+                  value={address1}
+                  onChange={(e) => setAddress1(e.target.value)}
+                />
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Address line 2"
+                  value={address2}
+                  onChange={(e) => setAddress2(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    className="px-3 py-2 border rounded-xl"
+                    placeholder="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                  <input
+                    className="px-3 py-2 border rounded-xl"
+                    placeholder="PIN code"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value)}
+                  />
+                </div>
+
+                <label className="mt-3 flex items-start gap-2 text-sm text-[#721113]">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={porterConfirmed}
+                    onChange={(e) => setPorterConfirmed(e.target.checked)}
+                  />
+                  <span>
+                    Shipping via Porter, cost borne by customer. I agree to
+                    these terms.
+                  </span>
+                </label>
+              </>
+            )}
+
+            {mode === "olympia" && (
+              <>
+                <input
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  placeholder="Door number (e.g. 11C)"
+                  value={door}
+                  onChange={(e) => setDoor(e.target.value)}
+                />
+                <select
+                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  value={apartment}
+                  onChange={(e) => setApartment(e.target.value)}
+                >
+                  <option value="">Select block…</option>
+                  {OLYMPIA_BLOCKS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-600">
+                  Olympia Opaline deliveries are free.
+                </p>
+              </>
+            )}
+
+            {mode === "pickup" && (
+              <div className="text-sm text-gray-600">
+                Pickup: 11C, Olympia Opaline, Diamond Block, Navalur, Chennai
+              </div>
+            )}
+
+            <div className="mt-3">
+              <label className="text-sm text-[#721113]">Time slot</label>
+              <select
+                value={slot}
+                onChange={(e) => setSlot(e.target.value)}
+                className="w-full mt-1 px-3 py-2 border rounded-xl"
+              >
+                {slots.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={isPlacingOrder}
-          className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113] disabled:opacity-60"
-        >
-          {isPlacingOrder ? "Placing order..." : "Place Order"}
-        </button>
+        {/* RIGHT: payment + submit */}
+        <div className="space-y-4">
+          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
+            <div className="font-medium mb-2 text-[#721113]">Payment</div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={`px-3 py-2 border rounded-xl ${
+                  payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""
+                }`}
+                onClick={() => setPayment("online")}
+              >
+                Card / UPI
+              </button>
 
-        {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+              <button
+                type="button"
+                disabled={mode === "delivery"}
+                className={`px-3 py-2 border rounded-xl ${
+                  payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""
+                } ${
+                  mode === "delivery"
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
+                onClick={() => {
+                  if (mode !== "delivery") setPayment("cod");
+                }}
+              >
+                Cash on Delivery
+              </button>
+            </div>
+            {mode === "delivery" && (
+              <p className="text-xs text-red-600 mt-2">
+                Cash on Delivery is not available for Other Delivery.
+              </p>
+            )}
+            <p className="text-xs text-gray-600 mt-1">
+              (Integrate Razorpay/Stripe on the server side)
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isPlacingOrder}
+            className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113] disabled:opacity-60"
+          >
+            {isPlacingOrder ? "Placing order..." : "Place Order"}
+          </button>
+
+          {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
+        </div>
       </div>
-    </div>
-  </form>
-);
-
+    </form>
+  );
 }
 
-
+/* ------------------------------------------------------------------------ */
+/* ORDER STATUS                                                             */
+/* ------------------------------------------------------------------------ */
 
 function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
-
   const logout = () => {
-    // Clear all auth data
-    localStorage.removeItem('userEmail');
+    localStorage.removeItem("userEmail");
     document.cookie = "userEmail=; Max-Age=0; path=/;";
-
-    // Go to login page
     window.location.href = "/login";
   };
 
@@ -757,115 +1064,122 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
 
       <h2 className="mt-4 font-semibold text-xl">Order Placed</h2>
       <p className="text-gray-600">
-        Your order #CK{Math.floor(Math.random() * 9000) + 1000} is being prepared. ETA 40 mins.
+        Your order #CK{Math.floor(Math.random() * 9000) + 1000} is being
+        prepared. ETA 40 mins.
       </p>
 
-      {/* Status steps */}
       <div className="mt-6 grid gap-2 text-left">
         {[
-          { t: "Order Confirmed", d: "We've reveived your order" },
-          { t: "Baking in Progress", d: "The Magic is Happening! " },
-          { t: "Quality Check & Packaging", d: "Perfectly Prepared! " },
+          { t: "Order Confirmed", d: "We've received your order" },
+          { t: "Baking in Progress", d: "The Magic is Happening!" },
+          { t: "Quality Check & Packaging", d: "Perfectly Prepared!" },
           { t: "Out for Delivery", d: "On the Way" },
-          { t: "Delivered", d: "Enjoy Your Treat!" }
+          { t: "Delivered", d: "Enjoy Your Treat!" },
         ].map((s, i) => (
           <div key={i} className="flex items-start gap-3">
-            <div className={`w-5 h-5 rounded-full border mt-1 ${i < 2 ? "bg-brand" : ""}`}></div>
+            <div
+              className={`w-5 h-5 rounded-full border mt-1 ${
+                i < 2 ? "bg-brand" : ""
+              }`}
+            ></div>
             <div>
               <div className="font-medium">{s.t}</div>
               <div className="text-sm text-gray-600">{s.d}</div>
             </div>
           </div>
         ))}
-      </div> 
-     <div className="mt-8 flex flex-col items-center gap-3">
-
-  <button
-    onClick={onBackHome} className="w-48 px-4 py-2 border rounded-xl text-[#721113] border-[#721113] hover:bg-[#721113]/10">
-    Back to Menu</button>
-  <button onClick={logout} className="w-30 px-4 py-2 border rounded-xl text-[#ede0d1] border-[#721113] bg-[#721113]">
-    Logout</button>
-
-</div>
+      </div>
+      <div className="mt-8 flex flex-col items-center gap-3">
+        <button
+          onClick={onBackHome}
+          className="w-48 px-4 py-2 border rounded-xl text-[#721113] border-[#721113] hover:bg-[#721113]/10"
+        >
+          Back to Menu
+        </button>
+        <button
+          onClick={logout}
+          className="w-30 px-4 py-2 border rounded-xl text-[#ede0d1] border-[#721113] bg-[#721113]"
+        >
+          Logout
+        </button>
+      </div>
     </div>
   );
 }
 
+/* ------------------------------------------------------------------------ */
+/* PAGE                                                                     */
+/* ------------------------------------------------------------------------ */
 
 export default function Page() {
   const [activeCat, setActiveCat] = useState(MENU[0].id);
   const [q, setQ] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
-  const [route, setRoute] = useState<"menu"|"checkout"|"status">("menu");
+  const [route, setRoute] = useState<"menu" | "checkout" | "status">("menu");
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
-  const logout = () => {
-    if (typeof window === "undefined") return;
-    localStorage.removeItem("userEmail");
-    document.cookie = "userEmail=; Max-Age=0; path=/;";
-    window.location.href = "/login";
-  };
-
-  const categories = MENU.map((c)=>({id:c.id, name:c.name}));
-  const activeItems = useMemo(()=>{
-    const cat = MENU.find((c)=>c.id===activeCat) || MENU[0];
+  const categories = MENU.map((c) => ({ id: c.id, name: c.name }));
+  const activeItems = useMemo(() => {
+    const cat = MENU.find((c) => c.id === activeCat) || MENU[0];
     const items = cat.items;
     if (!q) return items;
     const qq = q.toLowerCase();
-    return items.filter((it:any)=> it.name.toLowerCase().includes(qq) || it.desc.toLowerCase().includes(qq));
+    return items.filter(
+      (it: any) =>
+        it.name.toLowerCase().includes(qq) ||
+        it.desc.toLowerCase().includes(qq)
+    );
   }, [activeCat, q]);
 
-  // 🔁 REPLACE this function in Page()
-const addToCart = (item: any, variant: any, addons: any[], total: number) => {
-  setCart((prev) => {
-    const variantId = variant?.id ?? "std";
-    const addonKey = (addons || [])
-      .map((a) => a.id)
-      .sort()
-      .join(",");
+  const addToCart = (item: any, variant: any, addons: any[], total: number) => {
+    setCart((prev) => {
+      const variantId = variant?.id ?? "std";
+      const addonKey = (addons || [])
+        .map((a) => a.id)
+        .sort()
+        .join(",");
 
-    // unique key for same product + same variant + same addon combo
-    const lineKey = `${item.id}|${variantId}|${addonKey}`;
+      const lineKey = `${item.id}|${variantId}|${addonKey}`;
 
-    const existingIndex = prev.findIndex((line: any) => line.lineKey === lineKey);
+      const existingIndex = prev.findIndex(
+        (line: any) => line.lineKey === lineKey
+      );
 
-    if (existingIndex !== -1) {
-      // 🔼 already in cart → just increase quantity
-      const copy = [...prev];
-      copy[existingIndex] = {
-        ...copy[existingIndex],
-        qty: copy[existingIndex].qty + 1,
-      };
-      return copy;
-    }
+      if (existingIndex !== -1) {
+        const copy = [...prev];
+        copy[existingIndex] = {
+          ...copy[existingIndex],
+          qty: copy[existingIndex].qty + 1,
+        };
+        return copy;
+      }
 
-    // 🆕 new line
-    return [
-      ...prev,
-      {
-        lineKey,
-        id: item.id,
-        name: item.name,
-        img: item.img,
-        variant,
-        addons,
-        total,  // price for ONE unit with addons/variant
-        qty: 1,
-      },
-    ];
-  });
+      return [
+        ...prev,
+        {
+          lineKey,
+          id: item.id,
+          name: item.name,
+          img: item.img,
+          variant,
+          addons,
+          total,
+          qty: 1,
+        },
+      ];
+    });
 
-  setCartOpen(true);
-};
+    setCartOpen(true);
+  };
 
   const handleOrderPlacement = async (payload: CheckoutPayload) => {
-    if (isPlacingOrder) return; // 🚫 avoid double-submit
+    if (isPlacingOrder) return;
     setIsPlacingOrder(true);
 
     try {
       const subtotal = cart.reduce((s, it) => s + it.total * it.qty, 0);
-      const discount = 0; // later you can pass promo discount from CartDrawer
+      const discount = 0;
       const total = subtotal - discount;
 
       const res = await fetch("/api/session/orders", {
@@ -901,7 +1215,7 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = await res.json().catch(() => ({} as any));
         alert(data.error || "Failed to place order");
         return;
       }
@@ -919,54 +1233,81 @@ const addToCart = (item: any, variant: any, addons: any[], total: number) => {
     }
   };
 
-  
-return (
+  return (
     <div className="min-h-screen bg-surface pb-16 text-text">
-      <Header onOpenCart={()=>setCartOpen(true)} cartCount={cart.length} onLogout={logout} />
+      <Header
+        onOpenCart={() => setCartOpen(true)}
+        cartCount={cart.length}
+        onLogout={() => {}}
+      />
 
-      {route==="menu" && (
+      {route === "menu" && (
         <>
-          <CategoryTabs categories={categories} active={activeCat} setActive={setActiveCat} q={q} setQ={setQ}/>
+          <CategoryTabs
+            categories={categories}
+            active={activeCat}
+            setActive={setActiveCat}
+            q={q}
+            setQ={setQ}
+          />
           <div className="max-w-6xl mx-auto px-4 mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeItems.map((it:any)=>(<DishCard key={it.id} item={it} onAdd={addToCart}/>))}
+            {activeItems.map((it: any) => (
+              <DishCard key={it.id} item={it} onAdd={addToCart} />
+            ))}
           </div>
           <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
-            <div className="rounded-2xl border p-4 bg-">
+            <div className="rounded-2xl border p-4">
               <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
               <p className="text-sm text-gray-600">
-                We handle gluten, nuts, dairy, and eggs. For severe allergies, call before ordering: +91-97886-66750.
+                We handle gluten, nuts, dairy, and eggs. For severe allergies,
+                call before ordering: +91-97886-66750.
               </p>
             </div>
           </div>
         </>
-      )}   
+      )}
 
-{route === "checkout" && (
-  <Checkout
-    cart={cart}
-    onBack={() => setRoute("menu")}
-    onPlaceOrder={handleOrderPlacement}
-    isPlacingOrder={isPlacingOrder}
-  />
-)}
+      {route === "checkout" && (
+        <Checkout
+          cart={cart}
+          onBack={() => setRoute("menu")}
+          onPlaceOrder={handleOrderPlacement}
+          isPlacingOrder={isPlacingOrder}
+        />
+      )}
 
-
-{route==="status" && (<OrderStatus onBackHome={()=>setRoute("menu")}/> )}
+      {route === "status" && (
+        <OrderStatus
+          onBackHome={() => {
+            setRoute("menu");
+          }}
+        />
+      )}
 
       <CartDrawer
         open={cartOpen}
-        onClose={()=>setCartOpen(false)}
+        onClose={() => setCartOpen(false)}
         cart={cart}
         setCart={setCart}
-        onCheckout={()=>{ setCartOpen(false); setRoute("checkout"); }}
+        onCheckout={() => {
+          setCartOpen(false);
+          setRoute("checkout");
+        }}
       />
 
       <div className="fixed bottom-3 inset-x-0 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center gap-2 bg-[#721113]/90 backdrop-blur border-b border-[#721113] text-[#ede0d1] rounded-2xl shadow-lg px-4 py-3">
             <div className="text-sm opacity-90">Order direct & save fees</div>
-            <div className="ml-auto text-sm">Cart: {cart.length} item(s)</div>
-            <button onClick={()=>setCartOpen(true)} className="px-3 py-1.5 bg-[#ede0d1]/90 backdrop-blur border-b border-gray-200 text-[#721113] font-semibold rounded-xl">View Cart</button>
+            <div className="ml-auto text-sm">
+              Cart: {cart.length} item(s)
+            </div>
+            <button
+              onClick={() => setCartOpen(true)}
+              className="px-3 py-1.5 bg-[#ede0d1]/90 backdrop-blur border-b border-gray-200 text-[#721113] font-semibold rounded-xl"
+            >
+              View Cart
+            </button>
           </div>
         </div>
       </div>
