@@ -10,7 +10,7 @@ type OrderStatus =
   | "COMPLETED"
   | "CANCELLED";
 
-type FulfilmentMode = "PICKUP" | "DELIVERY";
+type FulfilmentMode = "PICKUP" | "DELIVERY" | "OLYMPIA";
 
 type OrderItem = {
   id: number;
@@ -55,11 +55,13 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 const MODE_BADGE: Record<FulfilmentMode, string> = {
   PICKUP: "Pickup",
   DELIVERY: "Delivery",
+  OLYMPIA: "Olympia",
 };
 
 const MODE_COLOR: Record<FulfilmentMode, string> = {
   PICKUP: "bg-emerald-500/15 border-emerald-400/60 text-emerald-100",
   DELIVERY: "bg-indigo-500/15 border-indigo-400/60 text-indigo-100",
+  OLYMPIA: "bg-indigo-500/15 border-indigo-400/60 text-indigo-100",
 };
 
 type Props = {
@@ -68,9 +70,8 @@ type Props = {
 
 export default function KitchenBoard({ initialOrders }: Props) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [filterMode, setFilterMode] = useState<"ALL" | "PICKUP" | "DELIVERY">(
-    "ALL"
-  );
+  const [filterMode, setFilterMode] = useState<"ALL" | "PICKUP" | "DELIVERY" | "OLYMPIA">(
+    "ALL");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Poll every 7 seconds
@@ -170,7 +171,7 @@ export default function KitchenBoard({ initialOrders }: Props) {
       {/* Filter bar */}
       <div className="max-w-6xl mx-auto px-4 pb-2 flex items-center gap-2">
         <div className="flex gap-2 text-sm">
-          {(["ALL", "PICKUP", "DELIVERY"] as const).map((m) => (
+          {(["ALL", "PICKUP", "DELIVERY", "OLYMPIA"] as const).map((m) => (
             <button
               key={m}
               onClick={() => setFilterMode(m)}

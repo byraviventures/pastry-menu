@@ -80,6 +80,7 @@ enum OrderStatus {
 enum FulfilmentMode {
   PICKUP
   DELIVERY
+  OLYMPIA
 }
 
 enum PaymentMethod {

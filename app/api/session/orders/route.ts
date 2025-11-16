@@ -44,10 +44,10 @@ export async function POST(req: Request) {
     });
 
     // map fulfilment + payment from frontend strings to enums
-    const fulfilmentMode =
-      fulfilment.mode === "pickup" ? "PICKUP" : "DELIVERY"; // "olympia" also treated as DELIVERY
-
-    const paymentMethod =
+   const fulfilmentMode =
+      fulfilment.mode === "pickup" ? "PICKUP" : fulfilment.mode === 'olympia' ? 'OLYMPIA' : 'DELIVERY';
+    
+   const paymentMethod =
       payment.method === "online" ? "ONLINE" : "COD";
 
     // --- 2) Create ORDER (no nested items here) ----------------------------
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       data: {
         customerId: customerRecord.id,
         status: "PENDING",
-        fulfilmentMode,
+        fulfilmentMode: fulfilment.mode === "pickup" ? "PICKUP" : "DELIVERY",
         timeSlot,
         paymentMethod,
         paymentStatus: "PENDING",
