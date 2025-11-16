@@ -98,12 +98,12 @@ export default function LoginPage() {
               className="h-16 w-16 rounded-xl object-cover border border-[#721113]/20"
             />
             <div>
-              <div className="text-lg font-semibold">Brulée – Patisserie &amp; Boulangerie</div>
+              <div className="text-lg font-semibold text-[#721113]">Brulée – Patisserie &amp; Boulangerie</div>
               <div className="text-xs text-gray-600">Order direct &amp; save fees</div>
             </div>
           </div>
 
-          <h1 className="text-xl font-semibold mb-1">
+          <h1 className="text-xl font-semibold mb-1 text-[#721113]">
             {mode === 'signin' ? 'Welcome back' : 'Create an account'}
           </h1>
           <p className="text-sm text-gray-600 mb-5">
