@@ -185,12 +185,9 @@ function calcItemTotal(
 /* ------------------------------------------------------------------------ */
 
 function Header({
-  onOpenCart,
-  cartCount,
+  onOpenProfile,
 }: {
-  onOpenCart: () => void;
-  cartCount: number;
-  onLogout: () => void; // not used but kept for compatibility
+  onOpenProfile: () => void;
 }) {
   const [activeSection, setActiveSection] = useState<
     "contact" | "about" | "Delivery" | null
@@ -202,42 +199,46 @@ function Header({
 
   const logout = () => {
     localStorage.removeItem("userEmail");
-    document.cookie = "userEmail=; Max-Age=0; path=/;";
+    document.cookie = "userEmail=; Max-Age=0; path=/;"; // clear cookie
     window.location.href = "/login";
   };
 
   return (
     <header className="sticky top-0 z-40 bg-[#721113]/90 backdrop-blur border-b border-[#721113]">
-      {/* TOP BAR */}
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <img
-            src="/Logo.png"
-            alt="Brulée logo"
-            className="w-10 h-10 rounded-xl object-cover"
-          />
-          <div className="font-bold text-[#E2C4A6]">
-            Brulée – Patisserie &amp; Boulangerie
+        {/* LEFT: profile button */}
+        <button
+          onClick={onOpenProfile}
+          className="px-3 py-1 text-xs rounded-full border border-[#ede0d1]/40 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+        >
+          My Brulée
+        </button>
+
+        {/* CENTER: logo */}
+        <div className="flex-1 flex justify-center">
+          <div className="flex items-center gap-2">
+            <img
+              src="/Logo.png"
+              alt="Brulée logo"
+              className="w-10 h-10 rounded-xl object-cover"
+            />
+            <div className="font-bold text-[#E2C4A6]">
+              Brulée – Patisserie &amp; Boulangerie
+            </div>
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-3">
-          <button
-            onClick={logout}
-            className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
-          >
-            Logout
-          </button>
-          <button
-            className="px-3 py-1 text-sm text-[#721113] font-bold border rounded-xl bg-[#ede0d1]/80 backdrop-blur border-b border-[#721113]"
-            onClick={onOpenCart}
-          >
-            Cart{cartCount ? ` • ${cartCount}` : ""}
-          </button>
-        </div>
+        {/* RIGHT: logout */}
+        <button
+          onClick={logout}
+          className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+        >
+          Logout
+        </button>
       </div>
+      {/* second bar + dropdowns stay as you already have */}
 
-      {/* SECOND BAR */}
+      {/* SECOND BAR (Contact / Delivery / About) */}
       <div className="border-t border-[#5a0d0f] bg-[#721113]">
         <div className="max-w-6xl mx-auto px-4 flex justify-center gap-4 py-1">
           <button
@@ -327,6 +328,7 @@ function Header({
     </header>
   );
 }
+
 
 /* ------------------------------------------------------------------------ */
 /* CATEGORY TABS                                                            */
@@ -715,6 +717,223 @@ function CartDrawer({
             >
               Checkout
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileDrawer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [data, setData] = React.useState<any | null>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    setError(null);
+
+    fetch("/api/session/profile")
+      .then(async (res) => {
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error || "Failed to load profile");
+        }
+        return res.json();
+      })
+      .then((json) => setData(json))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [open]);
+
+  const profile = data?.profile;
+  const currentOrder = data?.currentOrder;
+  const lastOrders = data?.lastOrders ?? [];
+  const promos = data?.promos ?? [];
+
+  return (
+    <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}>
+      <div
+        className={`absolute inset-0 bg-black/30 transition ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={onClose}
+      />
+      <div
+        className={`absolute left-0 top-0 h-full w-full sm:w-[420px] bg-[#300709] text-[#fcefe2] shadow-xl transition-transform ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex flex-col h-full">
+          {/* header */}
+          <div className="p-4 border-b border-[#5a0d0f] flex items-center justify-between">
+            <h2 className="font-semibold">My Brulée</h2>
+            <button
+              onClick={onClose}
+              className="text-sm underline text-[#fcefe2]/80"
+            >
+              Close
+            </button>
+          </div>
+
+          {/* content */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {loading && <p className="text-sm">Loading profile…</p>}
+            {error && (
+              <p className="text-sm text-red-400">
+                {error}
+              </p>
+            )}
+
+            {!loading && !error && !profile && (
+              <p className="text-sm">
+                No profile found. Please place an order to create your profile.
+              </p>
+            )}
+
+            {profile && (
+              <>
+                {/* profile box */}
+                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-1">
+                  <div className="text-xs uppercase tracking-wide opacity-70">
+                    Profile
+                  </div>
+                  <div className="text-lg font-semibold">
+                    {profile.name}
+                  </div>
+                  <div className="text-sm opacity-80">
+                    {profile.phone}
+                  </div>
+                  {profile.email && (
+                    <div className="text-xs opacity-70">
+                      {profile.email}
+                    </div>
+                  )}
+                  <div className="text-xs opacity-60 mt-2">
+                    Member since{" "}
+                    {new Date(profile.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+
+                {/* current order */}
+                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs uppercase tracking-wide opacity-70">
+                      Current order
+                    </div>
+                    {currentOrder && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#fcefe2] text-[#300709]">
+                        #{currentOrder.id} • {currentOrder.status}
+                      </span>
+                    )}
+                  </div>
+
+                  {!currentOrder && (
+                    <p className="text-sm opacity-80">
+                      No active orders right now.
+                    </p>
+                  )}
+
+                  {currentOrder && (
+                    <div className="space-y-2">
+                      <div className="text-sm opacity-80">
+                        {currentOrder.fulfilmentMode === "PICKUP"
+                          ? "Pickup"
+                          : currentOrder.fulfilmentMode === "OLYMPIA"
+                          ? "Olympia Delivery"
+                          : "Delivery"}{" "}
+                        • {currentOrder.timeSlot}
+                      </div>
+                      <ul className="text-sm space-y-1">
+                        {currentOrder.items.map((it: any) => (
+                          <li key={it.id} className="flex justify-between">
+                            <span>
+                              {it.productName}
+                              {it.variantLabel
+                                ? ` (${it.variantLabel})`
+                                : ""}
+                            </span>
+                            <span>x{it.quantity}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {/* last orders */}
+                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-2">
+                  <div className="text-xs uppercase tracking-wide opacity-70">
+                    Last orders
+                  </div>
+                  {lastOrders.length === 0 && (
+                    <p className="text-sm opacity-80">
+                      No previous orders yet.
+                    </p>
+                  )}
+                  {lastOrders.slice(0, 5).map((o: any) => (
+                    <div
+                      key={o.id}
+                      className="text-xs border border-[#5a0d0f] rounded-xl px-3 py-2 space-y-1"
+                    >
+                      <div className="flex justify-between">
+                        <span className="font-semibold">
+                          #{o.id} • {o.status}
+                        </span>
+                        <span className="opacity-75">
+                          {new Date(o.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="opacity-80">
+                        {o.items.map((it: any) => it.productName).join(", ")}
+                      </div>
+                      <div className="opacity-80">
+                        Total: ₹{o.total}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* promo codes */}
+                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-2">
+                  <div className="text-xs uppercase tracking-wide opacity-70">
+                    Available offers
+                  </div>
+                  {promos.length === 0 && (
+                    <p className="text-sm opacity-80">
+                      No active promo codes right now.
+                    </p>
+                  )}
+                  {promos.map((p: any) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between text-xs border border-[#5a0d0f] rounded-xl px-3 py-2"
+                    >
+                      <div>
+                        <div className="font-semibold">{p.code}</div>
+                        {p.description && (
+                          <div className="opacity-80">
+                            {p.description}
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-right opacity-80">
+                        {p.type === "FLAT"
+                          ? `₹${p.value} off`
+                          : `${p.value}% off`}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1112,12 +1331,13 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
 /* ------------------------------------------------------------------------ */
 
 export default function Page() {
-  const [activeCat, setActiveCat] = useState(MENU[0].id);
+   const [activeCat, setActiveCat] = useState(MENU[0].id);
   const [q, setQ] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
   const [route, setRoute] = useState<"menu" | "checkout" | "status">("menu");
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const categories = MENU.map((c) => ({ id: c.id, name: c.name }));
   const activeItems = useMemo(() => {
@@ -1235,11 +1455,8 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-surface pb-16 text-text">
-      <Header
-        onOpenCart={() => setCartOpen(true)}
-        cartCount={cart.length}
-        onLogout={() => {}}
-      />
+    <Header onOpenProfile={() => setProfileOpen(true)} />
+  
 
       {route === "menu" && (
         <>
@@ -1284,6 +1501,11 @@ export default function Page() {
         />
       )}
 
+      <ProfileDrawer
+       open={profileOpen}
+       onClose={() => setProfileOpen(false)}
+      />
+      
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
