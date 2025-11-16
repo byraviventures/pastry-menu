@@ -43,9 +43,10 @@ export async function POST(req: Request) {
       },
     });
 
-    // map fulfilment + payment to your enums
+    // map fulfilment + payment from frontend strings to enums
     const fulfilmentMode =
-      fulfilment.mode === "pickup" ? "PICKUP" : "DELIVERY"; // or add OLYMPIA if your enum has it
+      fulfilment.mode === "pickup" ? "PICKUP" : "DELIVERY"; // "olympia" also treated as DELIVERY
+
     const paymentMethod =
       payment.method === "online" ? "ONLINE" : "COD";
 
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
         pin: fulfilment.pin ?? null,
         apartment: fulfilment.apartment ?? null,
 
+        // prisma expects Int, frontend is sending numbers like 300 → OK
         subtotal: totals.subtotal,
         discount: totals.discount ?? 0,
         total: totals.total,
@@ -90,9 +92,9 @@ export async function POST(req: Request) {
           }))
         ),
 
-        unitPrice: line.total,
+        unitPrice: line.total,            // price for ONE unit with addons/variant
         quantity: line.qty,
-        lineTotal: line.total * line.qty,
+        lineTotal: line.total * line.qty, // computed once
       })),
     });
 
@@ -100,9 +102,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ orderId: order.id }, { status: 201 });
   } catch (err: any) {
     console.error("Order create error:", err);
-
     const message = err?.message || "Unknown error while creating order";
-
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
