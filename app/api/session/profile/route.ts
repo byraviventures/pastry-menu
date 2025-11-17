@@ -1,59 +1,78 @@
+// app/api/session/profile/route.ts
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/prisma"; // keep your original path
 
 export async function GET() {
-  try {
-    const cookieStore = await cookies();               // ⬅️ add await
-    const email = cookieStore.get("userEmail")?.value; // now .get is fine
+  // 👇 IMPORTANT: await cookies()
+  const cookieStore = await cookies();
 
-    if (!email) {
-      return NextResponse.json(
-        { error: "Not logged in", profile: null },
-        { status: 401 }
-      );
-    }
+  const authed = cookieStore.get("userAuth")?.value === "1";
+  const email = cookieStore.get("userEmail")?.value;
+  const phone = cookieStore.get("userPhone")?.value;
 
-    const customer = await prisma.customer.findUnique({
-      where: { email },
+  // If they really aren't logged in, send 401
+  if (!authed) {
+    return NextResponse.json(
+      { error: "Not logged in" },
+      { status: 401 }
+    );
+  }
+
+  // Find customer by phone first, then email
+  let customer = null;
+
+  if (phone) {
+    customer = await prisma.customer.findUnique({
+      where: { phone },
       include: {
         orders: {
           orderBy: { createdAt: "desc" },
+          take: 10,
           include: { items: true },
         },
       },
     });
+  }
 
-    if (!customer) {
-      return NextResponse.json({ profile: null });
-    }
-
-    const [currentOrder, ...restOrders] = customer.orders;
-    const lastOrders = restOrders;
-
-    const promos = await prisma.promoCode.findMany({
-      where: { active: true },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    });
-
-    return NextResponse.json({
-      profile: {
-        id: customer.id,
-        name: customer.name,
-        phone: customer.phone,
-        email: customer.email,
-        createdAt: customer.createdAt,
+  if (!customer && email) {
+    customer = await prisma.customer.findFirst({
+      where: { email },
+      include: {
+        orders: {
+          orderBy: { createdAt: "desc" },
+          take: 10,
+          include: { items: true },
+        },
       },
-      currentOrder,
-      lastOrders,
-      promos,
     });
-  } catch (err: any) {
-    console.error("GET /api/session/profile error", err);
+  }
+
+  // Logged in but no customer yet → EMPTY PROFILE (no 401)
+  if (!customer) {
     return NextResponse.json(
-      { error: err?.message ?? "Failed to load profile" },
-      { status: 500 }
+      {
+        profile: null,
+        currentOrder: null,
+        lastOrders: [],
+        promos: [],
+      },
+      { status: 200 }
     );
   }
+
+  const [currentOrder, ...lastOrders] = customer.orders;
+
+  return NextResponse.json({
+    profile: {
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone,
+      email: customer.email,
+      createdAt: customer.createdAt,
+    },
+    currentOrder: currentOrder || null,
+    lastOrders,
+    promos: [],
+  });
 }

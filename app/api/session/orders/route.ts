@@ -44,10 +44,14 @@ export async function POST(req: Request) {
     });
 
     // map fulfilment + payment from frontend strings to enums
-   const fulfilmentMode =
-      fulfilment.mode === "pickup" ? "PICKUP" : fulfilment.mode === 'olympia' ? 'OLYMPIA' : 'DELIVERY';
-    
-   const paymentMethod =
+    const fulfilmentMode =
+      fulfilment.mode === "pickup"
+        ? "PICKUP"
+        : fulfilment.mode === "olympia"
+        ? "OLYMPIA"
+        : "DELIVERY";
+
+    const paymentMethod =
       payment.method === "online" ? "ONLINE" : "COD";
 
     // --- 2) Create ORDER (no nested items here) ----------------------------
@@ -55,7 +59,7 @@ export async function POST(req: Request) {
       data: {
         customerId: customerRecord.id,
         status: "PENDING",
-        fulfilmentMode: fulfilment.mode === "pickup" ? "PICKUP" : "DELIVERY",
+        fulfilmentMode, // use the mapped enum value
         timeSlot,
         paymentMethod,
         paymentStatus: "PENDING",
@@ -67,7 +71,6 @@ export async function POST(req: Request) {
         pin: fulfilment.pin ?? null,
         apartment: fulfilment.apartment ?? null,
 
-        // prisma expects Int, frontend is sending numbers like 300 → OK
         subtotal: totals.subtotal,
         discount: totals.discount ?? 0,
         total: totals.total,
@@ -98,8 +101,18 @@ export async function POST(req: Request) {
       })),
     });
 
-    // --- 4) Respond OK -----------------------------------------------------
-    return NextResponse.json({ orderId: order.id }, { status: 201 });
+    // --- 4) Build response & SET COOKIE here -------------------------------
+    const phone = customer.phone?.trim();
+    const res = NextResponse.json({ orderId: order.id }, { status: 201 });
+
+    if (phone) {
+      res.cookies.set("userPhone", phone, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365, // 1 year
+      });
+    }
+
+    return res;
   } catch (err: any) {
     console.error("Order create error:", err);
     const message = err?.message || "Unknown error while creating order";

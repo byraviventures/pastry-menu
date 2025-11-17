@@ -48,9 +48,15 @@ export default function LoginPage() {
         await createUserWithEmailAndPassword(auth, email.trim(), pwd);
       }
 
-      // Session cookie for middleware (7 days) + localStorage for header UI
+      // Session cookies for middleware & profile API (7 days), plus localStorage for UI
+      const cleanedEmail = email.trim();
+
       document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
-      localStorage.setItem('userEmail', email.trim());
+      document.cookie = `userEmail=${encodeURIComponent(
+       cleanedEmail
+      )}; path=/; max-age=${60 * 60 * 24 * 7}`;
+
+      localStorage.setItem('userEmail', cleanedEmail);
 
       router.replace('/');
     } catch (e: any) {

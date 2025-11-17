@@ -200,6 +200,7 @@ function Header({
   const logout = () => {
     localStorage.removeItem("userEmail");
     document.cookie = "userEmail=; Max-Age=0; path=/;"; // clear cookie
+    document.cookie = "userAuth=; Max-Age=0; path=/;";
     window.location.href = "/login";
   };
 
