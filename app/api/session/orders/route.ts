@@ -7,10 +7,10 @@ export async function POST(req: Request) {
 
     const {
       customer,   // { name, phone, email }
-      fulfilment, // { mode, door?, address1?, address2?, city?, pin?, apartment? }
+      fulfilment, // { mode: 'pickup' | 'olympia' | 'delivery', ... }
       payment,    // { method: 'online' | 'cod' }
-      timeSlot,   // string
-      cart,       // array of cart lines
+      timeSlot,
+      cart,
       totals,     // { subtotal, discount, total, promoCode? }
     } = body;
 
@@ -43,7 +43,8 @@ export async function POST(req: Request) {
       },
     });
 
-    // map fulfilment + payment from frontend strings to enums
+    // --- map fulfilment + payment to enums ---------------------------------
+    // now the Prisma enum supports OLYMPIA
     const fulfilmentMode =
       fulfilment.mode === "pickup"
         ? "PICKUP"
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       data: {
         customerId: customerRecord.id,
         status: "PENDING",
-        fulfilmentMode, // use the mapped enum value
+        fulfilmentMode, // PICKUP | DELIVERY | OLYMPIA
         timeSlot,
         paymentMethod,
         paymentStatus: "PENDING",
@@ -78,15 +79,13 @@ export async function POST(req: Request) {
       },
     });
 
-    // --- 3) Create ORDER ITEMS exactly once --------------------------------
+    // --- 3) Create ORDER ITEMS ---------------------------------------------
     await prisma.orderItem.createMany({
       data: cart.map((line: any) => ({
         orderId: order.id,
-
         productId: line.id,
         productName: line.name,
         variantLabel: line.variant?.label ?? null,
-
         addonsJson: JSON.stringify(
           (line.addons ?? []).map((a: any) => ({
             id: a.id,
@@ -94,21 +93,20 @@ export async function POST(req: Request) {
             price: a.price,
           }))
         ),
-
-        unitPrice: line.total,            // price for ONE unit with addons/variant
+        unitPrice: line.total,
         quantity: line.qty,
-        lineTotal: line.total * line.qty, // computed once
+        lineTotal: line.total * line.qty,
       })),
     });
 
-    // --- 4) Build response & SET COOKIE here -------------------------------
+    // --- 4) Build response & SET COOKIE ------------------------------------
     const phone = customer.phone?.trim();
     const res = NextResponse.json({ orderId: order.id }, { status: 201 });
 
     if (phone) {
       res.cookies.set("userPhone", phone, {
         path: "/",
-        maxAge: 60 * 60 * 24 * 365, // 1 year
+        maxAge: 60 * 60 * 24 * 365,
       });
     }
 
