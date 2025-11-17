@@ -220,7 +220,7 @@ function Header({
             <img
               src="/Logofull.png"
               alt="Brulée logo"
-              className="w-30 h-30 rounded-xl object-cover"
+              className="w-52 h-20 rounded-xl object-cover"
             />
           </div>
         </div>
