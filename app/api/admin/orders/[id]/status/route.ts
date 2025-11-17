@@ -13,7 +13,6 @@ const ALLOWED_STATUSES = [
 type AllowedStatus = (typeof ALLOWED_STATUSES)[number];
 
 export async function PATCH(req: NextRequest, context: any) {
-  // We still extract params in a typed way, but keep context as any
   const { params } = context as { params: { id: string } };
 
   try {
@@ -44,7 +43,7 @@ export async function PATCH(req: NextRequest, context: any) {
 
     const order = await prisma.order.update({
       where: { id: idNum },
-      data: { status }, // Valid enum value
+      data: { status },  // this is persisted in DB
       include: {
         customer: true,
         items: true,

@@ -119,19 +119,31 @@ export default function KitchenBoard({ initialOrders }: Props) {
 
   const updateStatus = async (orderId: number, status: OrderStatus) => {
     try {
+      // optimistic update
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status } : o))
-      ); // otimistic
+      ); 
+      
       const res = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
+
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         console.error("Status update failed", data);
-        // (No rollback yet, but that's fine - polling overwrites anyway)
+        // optional rollback:
+        // setOrders(prev => prev); // next poll will fix it anyway
+        return;
       } 
+
+      const updated = await res.json();
+
+      // sync with whatever DB has
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: updated.status } : o))
+      );
     } catch (e) {
       console.error(e);
     }
