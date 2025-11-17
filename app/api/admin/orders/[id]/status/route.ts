@@ -12,14 +12,24 @@ const ALLOWED_STATUSES = [
 
 type AllowedStatus = (typeof ALLOWED_STATUSES)[number];
 
-export async function PATCH(req: NextRequest, context: any) {
-  const { params } = context as { params: { id: string } };
-
+// 👇 Signature that Next 16's validator expects
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const body = (await req.json()) as { status?: string };
-    const status = body.status as AllowedStatus | undefined;
+    const { id } = await params; // params is a Promise in Next 16 types
+    const idNum = Number(id);
 
-    console.log("PATCH status body:", body, "params:", params);
+    if (!idNum || Number.isNaN(idNum)) {
+      return NextResponse.json(
+        { error: "Invalid order id" },
+        { status: 400 }
+      );
+    }
+
+    const body = (await request.json()) as { status?: string };
+    const status = body.status as AllowedStatus | undefined;
 
     if (!status) {
       return NextResponse.json(
@@ -35,26 +45,13 @@ export async function PATCH(req: NextRequest, context: any) {
       );
     }
 
-    const idNum = Number(params.id);
-    if (!idNum || Number.isNaN(idNum)) {
-      return NextResponse.json(
-        { error: "Invalid order id" },
-        { status: 400 }
-      );
-    }
-
     const order = await prisma.order.update({
       where: { id: idNum },
-      data: { status }, // persisted in DB
+      data: { status },
       include: {
         customer: true,
         items: true,
       },
-    });
-
-    console.log("PATCH updated order:", {
-      id: order.id,
-      status: order.status,
     });
 
     return NextResponse.json(order, { status: 200 });

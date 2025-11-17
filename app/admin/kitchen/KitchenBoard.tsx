@@ -82,11 +82,6 @@ export default function KitchenBoard({ initialOrders }: Props) {
     const res = await fetch("/api/admin/orders");
     if (!res.ok) return;
     const data = await res.json();
-    console.log("KitchenBoard fetchOrders:", data.map((o: any) => ({
-      id: o.id,
-      status: o.status,
-      fulfilmentMode: o.fulfilmentMode,
-    })));
     setOrders(data);
   } finally {
     setIsRefreshing(false);
@@ -136,9 +131,12 @@ export default function KitchenBoard({ initialOrders }: Props) {
       body: JSON.stringify({ status }),
     });
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      console.error("Status update failed", data);
+       if (!res.ok) {
+      const text = await res.text();
+      console.error("Status update failed", {
+        status: res.status,
+        body: text,
+      });
     }
   } catch (e) {
     console.error(e);
