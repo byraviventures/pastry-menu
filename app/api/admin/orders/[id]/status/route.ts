@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 const ALLOWED_STATUSES = [
@@ -10,18 +10,24 @@ const ALLOWED_STATUSES = [
   "CANCELLED",
 ] as const;
 
-export async function PATCH(
-  req: NextRequest,
-  context: any         // 👈 loosen the type so it satisfies the validator
-) {
+type AllowedStatus = (typeof ALLOWED_STATUSES)[number];
+
+export async function PATCH(req: NextRequest, context: any) {
+  // We still extract params in a typed way, but keep context as any
   const { params } = context as { params: { id: string } };
 
   try {
-    const body = (await req.json()) as { status: string };
-    const { status } = body;
-    
+    const body = (await req.json()) as { status?: string };
+    const status = body.status as AllowedStatus | undefined;
 
-    if (!ALLOWED_STATUSES.includes(status as (typeof ALLOWED_STATUSES)[number])) {
+    if (!status) {
+      return NextResponse.json(
+        { error: "Missing status" },
+        { status: 400 }
+      );
+    }
+
+    if (!ALLOWED_STATUSES.includes(status)) {
       return NextResponse.json(
         { error: "Invalid status" },
         { status: 400 }
@@ -29,7 +35,7 @@ export async function PATCH(
     }
 
     const idNum = Number(params.id);
-    if (Number.isNaN(idNum)) {
+    if (!idNum || Number.isNaN(idNum)) {
       return NextResponse.json(
         { error: "Invalid order id" },
         { status: 400 }
@@ -37,12 +43,15 @@ export async function PATCH(
     }
 
     const order = await prisma.order.update({
-    where: { id: idNum },
-    data: { status: status as (typeof ALLOWED_STATUSES)[number] },
-    include: { customer: true, items: true },
-  });
+      where: { id: idNum },
+      data: { status }, // Valid enum value
+      include: {
+        customer: true,
+        items: true,
+      },
+    });
 
-    return NextResponse.json(order);
+    return NextResponse.json(order, { status: 200 });
   } catch (e: any) {
     console.error("PATCH /api/admin/orders/[id]/status error", e);
     return NextResponse.json(

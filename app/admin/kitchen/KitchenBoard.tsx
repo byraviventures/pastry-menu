@@ -121,17 +121,17 @@ export default function KitchenBoard({ initialOrders }: Props) {
     try {
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status } : o))
-      );
+      ); // otimistic
       const res = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
       if (!res.ok) {
-        // rollback on error
         const data = await res.json().catch(() => ({}));
         console.error("Status update failed", data);
-      }
+        // (No rollback yet, but that's fine - polling overwrites anyway)
+      } 
     } catch (e) {
       console.error(e);
     }
