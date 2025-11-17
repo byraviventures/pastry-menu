@@ -11,6 +11,7 @@ type OrderStatus =
   | "CANCELLED";
 
 type FulfilmentFilter = "all" | "pickup" | "delivery" | "olympia";
+type ViewMode = "list" | "board";
 
 type Order = {
   id: number;
@@ -41,6 +42,7 @@ export default function DispatchBoard() {
     useState<FulfilmentFilter>("all");
   const [showCompleted, setShowCompleted] = useState(false);
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("board");
 
   // ---- Fetch orders (same API as kitchen) ---------------------------------
   useEffect(() => {
@@ -95,10 +97,28 @@ export default function DispatchBoard() {
     });
   }, [orders, filterFulfilment, showCompleted, search]);
 
+  // ---- Grouped for board view ---------------------------------------------
+  const grouped = useMemo(() => {
+    const base: Record<OrderStatus, Order[]> = {
+      PENDING: [],
+      CONFIRMED: [],
+      PREPARING: [],
+      OUT_FOR_DELIVERY: [],
+      COMPLETED: [],
+      CANCELLED: [],
+    };
+
+    for (const o of filteredOrders) {
+      base[o.status].push(o);
+    }
+
+    return base;
+  }, [filteredOrders]);
+
   // ---- Status update helper ----------------------------------------------
   const updateStatus = async (orderId: number, status: OrderStatus) => {
     try {
-      // optimistic
+      // optimistic update
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status } : o))
       );
@@ -136,10 +156,133 @@ export default function DispatchBoard() {
     PENDING: "bg-yellow-900/40 text-yellow-200 border border-yellow-700",
     CONFIRMED: "bg-blue-900/40 text-blue-100 border border-blue-700",
     PREPARING: "bg-purple-900/40 text-purple-100 border border-purple-700",
-    OUT_FOR_DELIVERY: "bg-indigo-900/40 text-indigo-100 border border-indigo-700",
+    OUT_FOR_DELIVERY:
+      "bg-indigo-900/40 text-indigo-100 border border-indigo-700",
     COMPLETED: "bg-emerald-900/40 text-emerald-100 border border-emerald-700",
     CANCELLED: "bg-rose-900/40 text-rose-100 border border-rose-700",
   };
+
+  // ---- Components ---------------------------------------------------------
+
+  const renderOrderCard = (o: Order) => (
+    <div
+      key={o.id}
+      className="bg-[#34030d] border border-[#5b101f] rounded-xl p-3 flex flex-col gap-2"
+    >
+      <div className="flex items-center gap-2 justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold">
+            #{o.displayId ?? o.id}
+          </span>
+          <span className="text-xs text-neutral-400">
+            {formatTime(o.createdAt)}
+          </span>
+          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
+            {modeLabel(o.fulfilmentMode)}
+          </span>
+        </div>
+        {typeof o.total === "number" && (
+          <span className="text-sm font-semibold">
+            ₹{o.total.toFixed(0)}
+          </span>
+        )}
+      </div>
+
+      <div className="text-xs text-neutral-200">
+        <p className="font-medium text-sm">
+          {o.customer?.name || "Walk-in customer"}
+        </p>
+        {o.customer?.phone && (
+          <p className="text-xs text-neutral-300">{o.customer.phone}</p>
+        )}
+        {o.items && o.items.length > 0 && (
+          <div className="mt-1 space-y-0.5">
+            {o.items.map((it) => (
+              <div key={it.id}>
+                {it.quantity} × {it.productName}
+                {it.variantLabel ? ` (${it.variantLabel})` : ""}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+        <div className="flex flex-wrap gap-1 items-center">
+          <span
+            className={`text-[10px] px-2 py-0.5 rounded-full ${
+              statusColorClasses[o.status]
+            }`}
+          >
+            {o.status.replace(/_/g, " ")}
+          </span>
+          {o.paymentStatus && (
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+              {o.paymentStatus}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1 justify-end">
+          {o.status === "PENDING" && (
+            <>
+              <button
+                onClick={() => updateStatus(o.id, "CONFIRMED")}
+                className="text-[11px] px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
+              >
+                Confirm
+              </button>
+              <button
+                onClick={() => updateStatus(o.id, "CANCELLED")}
+                className="text-[11px] px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+
+          {o.status === "CONFIRMED" && (
+            <button
+              onClick={() => updateStatus(o.id, "PREPARING")}
+              className="text-[11px] px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+            >
+              Send to kitchen
+            </button>
+          )}
+
+          {o.status === "PREPARING" && (
+            <>
+              {o.fulfilmentMode === "PICKUP" && (
+                <button
+                  onClick={() => updateStatus(o.id, "COMPLETED")}
+                  className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                >
+                  Picked up
+                </button>
+              )}
+              {o.fulfilmentMode !== "PICKUP" && (
+                <button
+                  onClick={() => updateStatus(o.id, "OUT_FOR_DELIVERY")}
+                  className="text-[11px] px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
+                >
+                  Out for delivery
+                </button>
+              )}
+            </>
+          )}
+
+          {o.status === "OUT_FOR_DELIVERY" && (
+            <button
+              onClick={() => updateStatus(o.id, "COMPLETED")}
+              className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+            >
+              Delivered
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   // ---- Render -------------------------------------------------------------
   return (
@@ -150,7 +293,7 @@ export default function DispatchBoard() {
             Brulée FOH – Service & Dispatch
           </h1>
           <p className="text-sm text-neutral-300">
-            Confirm, hand over and track today&apos;s orders.
+            Confirm, move and complete today&apos;s orders.
           </p>
         </div>
 
@@ -175,6 +318,30 @@ export default function DispatchBoard() {
           <span className="text-xs text-neutral-400">
             {isRefreshing ? "Refreshing…" : "Live • auto-refresh"}
           </span>
+
+          {/* view toggle */}
+          <div className="flex items-center gap-1 text-xs bg-[#3b0711] border border-[#5b101f] rounded-full p-1">
+            <button
+              onClick={() => setViewMode("board")}
+              className={`px-2 py-0.5 rounded-full ${
+                viewMode === "board"
+                  ? "bg-rose-600 text-white"
+                  : "text-neutral-300"
+              }`}
+            >
+              Board
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`px-2 py-0.5 rounded-full ${
+                viewMode === "list"
+                  ? "bg-rose-600 text-white"
+                  : "text-neutral-300"
+              }`}
+            >
+              List
+            </button>
+          </div>
         </div>
       </header>
 
@@ -203,151 +370,194 @@ export default function DispatchBoard() {
         })}
       </div>
 
-      {/* Orders list */}
-      <div className="space-y-3">
-        {filteredOrders.length === 0 && (
-          <div className="text-sm text-neutral-300 py-8 text-center border border-dashed border-[#5b101f] rounded-xl">
-            No orders matching this filter.
-          </div>
-        )}
+      {/* === BOARD VIEW (kitchen-style status window) ======================= */}
+      {viewMode === "board" && (
+        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-3">
+          {(
+            [
+              ["PENDING", "Pending"],
+              ["CONFIRMED", "Confirmed"],
+              ["PREPARING", "In kitchen"],
+              ["OUT_FOR_DELIVERY", "On the way"],
+              ["COMPLETED", "Completed"],
+              ["CANCELLED", "Cancelled"],
+            ] as [OrderStatus, string][]
+          ).map(([statusKey, label]) => {
+            const list = grouped[statusKey];
 
-        {filteredOrders.map((o) => (
-          <div
-            key={o.id}
-            className="bg-[#34030d] border border-[#5b101f] rounded-xl p-4 flex flex-col gap-3 md:flex-row md:items-start md:justify-between"
-          >
-            {/* Left: basic info */}
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">
-                  #{o.displayId ?? o.id}
-                </span>
-                <span className="text-xs text-neutral-400">
-                  {formatTime(o.createdAt)}
-                </span>
-                <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
-                  {modeLabel(o.fulfilmentMode)}
-                </span>
-                {o.timeSlot && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2a30] text-teal-100 border border-teal-700">
-                    Slot: {o.timeSlot}
+            return (
+              <div
+                key={statusKey}
+                className="flex flex-col bg-[#2a050d] border border-[#5b101f] rounded-xl min-h-[160px]"
+              >
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[#5b101f]">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-neutral-200">
+                    {label}
                   </span>
-                )}
-              </div>
-
-              <div className="text-sm">
-                <p className="font-medium">
-                  {o.customer?.name || "Walk-in customer"}
-                </p>
-                {o.customer?.phone && (
-                  <p className="text-xs text-neutral-300">
-                    {o.customer.phone}
-                  </p>
-                )}
-              </div>
-
-              {o.items && o.items.length > 0 && (
-                <div className="text-xs text-neutral-200">
-                  {o.items.map((it) => (
-                    <div key={it.id}>
-                      {it.quantity} × {it.productName}
-                      {it.variantLabel ? ` (${it.variantLabel})` : ""}
-                    </div>
-                  ))}
+                  <span className="text-[10px] text-neutral-400">
+                    {list.length}
+                  </span>
                 </div>
-              )}
+
+                <div className="flex-1 p-2 space-y-2 overflow-y-auto">
+                  {list.length === 0 ? (
+                    <p className="text-[11px] text-neutral-500 py-2 text-center">
+                      No orders in this stage.
+                    </p>
+                  ) : (
+                    list.map((o) => renderOrderCard(o))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* === LIST VIEW ====================================================== */}
+      {viewMode === "list" && (
+        <div className="space-y-3 mt-2">
+          {filteredOrders.length === 0 && (
+            <div className="text-sm text-neutral-300 py-8 text-center border border-dashed border-[#5b101f] rounded-xl">
+              No orders matching this filter.
             </div>
+          )}
 
-            {/* Right: status, total, actions */}
-            <div className="flex flex-col items-start md:items-end gap-2 min-w-[220px]">
-              <div className="flex flex-wrap gap-2 items-center">
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full ${
-                    statusColorClasses[o.status]
-                  }`}
-                >
-                  {o.status.replace(/_/g, " ")}
-                </span>
-
-                {o.paymentStatus && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
-                    {o.paymentStatus}
-                  </span>
-                )}
-
-                {typeof o.total === "number" && (
+          {filteredOrders.map((o) => (
+            <div
+              key={o.id}
+              className="bg-[#34030d] border border-[#5b101f] rounded-xl p-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3"
+            >
+              <div className="space-y-1 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold">
-                    ₹{o.total.toFixed(0)}
+                    #{o.displayId ?? o.id}
                   </span>
+                  <span className="text-xs text-neutral-400">
+                    {formatTime(o.createdAt)}
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
+                    {modeLabel(o.fulfilmentMode)}
+                  </span>
+                  {o.timeSlot && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2a30] text-teal-100 border border-teal-700">
+                      Slot: {o.timeSlot}
+                    </span>
+                  )}
+                </div>
+
+                <div className="text-sm">
+                  <p className="font-medium">
+                    {o.customer?.name || "Walk-in customer"}
+                  </p>
+                  {o.customer?.phone && (
+                    <p className="text-xs text-neutral-300">
+                      {o.customer.phone}
+                    </p>
+                  )}
+                </div>
+
+                {o.items && o.items.length > 0 && (
+                  <div className="text-xs text-neutral-200">
+                    {o.items.map((it) => (
+                      <div key={it.id}>
+                        {it.quantity} × {it.productName}
+                        {it.variantLabel ? ` (${it.variantLabel})` : ""}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
-              {/* Actions */}
-              <div className="flex flex-wrap gap-2 justify-end">
-                {o.status === "PENDING" && (
-                  <>
-                    <button
-                      onClick={() => updateStatus(o.id, "CONFIRMED")}
-                      className="text-xs px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      onClick={() => updateStatus(o.id, "CANCELLED")}
-                      className="text-xs px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
-                    >
-                      Cancel
-                    </button>
-                  </>
-                )}
-
-                {o.status === "CONFIRMED" && (
-                  <button
-                    onClick={() => updateStatus(o.id, "PREPARING")}
-                    className="text-xs px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+              <div className="flex flex-col items-start md:items-end gap-2 min-w-[220px]">
+                <div className="flex flex-wrap gap-2 items-center">
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full ${
+                      statusColorClasses[o.status]
+                    }`}
                   >
-                    Send to kitchen
-                  </button>
-                )}
+                    {o.status.replace(/_/g, " ")}
+                  </span>
 
-                {o.status === "PREPARING" && (
-                  <>
-                    {o.fulfilmentMode === "PICKUP" && (
-                      <button
-                        onClick={() =>
-                          updateStatus(o.id, "COMPLETED")
-                        }
-                        className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
-                      >
-                        Picked up
-                      </button>
-                    )}
-                    {o.fulfilmentMode !== "PICKUP" && (
-                      <button
-                        onClick={() =>
-                          updateStatus(o.id, "OUT_FOR_DELIVERY")
-                        }
-                        className="text-xs px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
-                      >
-                        Out for delivery
-                      </button>
-                    )}
-                  </>
-                )}
+                  {o.paymentStatus && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+                      {o.paymentStatus}
+                    </span>
+                  )}
 
-                {o.status === "OUT_FOR_DELIVERY" && (
-                  <button
-                    onClick={() => updateStatus(o.id, "COMPLETED")}
-                    className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
-                  >
-                    Delivered
-                  </button>
-                )}
+                  {typeof o.total === "number" && (
+                    <span className="text-sm font-semibold">
+                      ₹{o.total.toFixed(0)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2 justify-end">
+                  {o.status === "PENDING" && (
+                    <>
+                      <button
+                        onClick={() => updateStatus(o.id, "CONFIRMED")}
+                        className="text-xs px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => updateStatus(o.id, "CANCELLED")}
+                        className="text-xs px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  )}
+
+                  {o.status === "CONFIRMED" && (
+                    <button
+                      onClick={() => updateStatus(o.id, "PREPARING")}
+                      className="text-xs px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+                    >
+                      Send to kitchen
+                    </button>
+                  )}
+
+                  {o.status === "PREPARING" && (
+                    <>
+                      {o.fulfilmentMode === "PICKUP" && (
+                        <button
+                          onClick={() =>
+                            updateStatus(o.id, "COMPLETED")
+                          }
+                          className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                        >
+                          Picked up
+                        </button>
+                      )}
+                      {o.fulfilmentMode !== "PICKUP" && (
+                        <button
+                          onClick={() =>
+                            updateStatus(o.id, "OUT_FOR_DELIVERY")
+                          }
+                          className="text-xs px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
+                        >
+                          Out for delivery
+                        </button>
+                      )}
+                    </>
+                  )}
+
+                  {o.status === "OUT_FOR_DELIVERY" && (
+                    <button
+                      onClick={() => updateStatus(o.id, "COMPLETED")}
+                      className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                    >
+                      Delivered
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
