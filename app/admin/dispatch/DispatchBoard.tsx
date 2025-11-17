@@ -21,8 +21,18 @@ type Order = {
   createdAt: string;
   timeSlot?: string | null;
   total?: number;
-  paymentMethod?: string | null;
+
+  paymentMethod?: string | null; // "ONLINE" | "COD"
   paymentStatus?: string | null;
+
+  // NEW: fulfilment details coming from Order model
+  door?: string | null;
+  apartment?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  pin?: string | null;
+
   customer?: {
     name?: string | null;
     phone?: string | null;
@@ -152,6 +162,34 @@ export default function DispatchBoard() {
     return "—";
   };
 
+  const paymentLabel = (method?: string | null) => {
+    const m = (method || "").toUpperCase();
+    if (m === "ONLINE") return "Card / UPI";
+    if (m === "COD") return "Cash on Delivery";
+    return "—";
+  };
+
+  const fulfilmentLines = (o: Order): string[] => {
+    const lines: string[] = [];
+
+    if (o.fulfilmentMode === "PICKUP") {
+      lines.push("Pickup at: 11C, Olympia Opaline, Diamond Block, Navalur");
+    } else if (o.fulfilmentMode === "OLYMPIA") {
+      const door = o.door || "-";
+      const apt = o.apartment || "";
+      lines.push(
+        `Door: ${door}${apt ? ` · ${apt}` : ""} (Olympia Opaline – Free delivery)`
+      );
+    } else if (o.fulfilmentMode === "DELIVERY") {
+      if (o.addressLine1) lines.push(o.addressLine1);
+      if (o.addressLine2) lines.push(o.addressLine2);
+      if (o.city || o.pin) lines.push(`${o.city ?? ""}${o.pin ? ` - ${o.pin}` : ""}`);
+      lines.push("Via Porter • charges to customer");
+    }
+
+    return lines;
+  };
+
   const statusColorClasses: Record<OrderStatus, string> = {
     PENDING: "bg-yellow-900/40 text-yellow-200 border border-yellow-700",
     CONFIRMED: "bg-blue-900/40 text-blue-100 border border-blue-700",
@@ -164,39 +202,71 @@ export default function DispatchBoard() {
 
   // ---- Components ---------------------------------------------------------
 
-  const renderOrderCard = (o: Order) => (
-    <div
-      key={o.id}
-      className="bg-[#34030d] border border-[#5b101f] rounded-xl p-3 flex flex-col gap-2"
-    >
-      <div className="flex items-center gap-2 justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">
-            #{o.displayId ?? o.id}
-          </span>
-          <span className="text-xs text-neutral-400">
-            {formatTime(o.createdAt)}
-          </span>
-          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
-            {modeLabel(o.fulfilmentMode)}
-          </span>
-        </div>
-        {typeof o.total === "number" && (
-          <span className="text-sm font-semibold">
-            ₹{o.total.toFixed(0)}
-          </span>
-        )}
-      </div>
+  const renderOrderCard = (o: Order) => {
+    const lines = fulfilmentLines(o);
 
-      <div className="text-xs text-neutral-200">
-        <p className="font-medium text-sm">
-          {o.customer?.name || "Walk-in customer"}
-        </p>
-        {o.customer?.phone && (
-          <p className="text-xs text-neutral-300">{o.customer.phone}</p>
+    return (
+      <div
+        key={o.id}
+        className="bg-[#34030d] border border-[#5b101f] rounded-xl p-3 flex flex-col gap-2"
+      >
+        {/* header row */}
+        <div className="flex items-center gap-2 justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold">
+              #{o.displayId ?? o.id}
+            </span>
+            <span className="text-xs text-neutral-400">
+              {formatTime(o.createdAt)}
+            </span>
+            <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
+              {modeLabel(o.fulfilmentMode)}
+            </span>
+            {o.timeSlot && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2a30] text-teal-100 border border-teal-700">
+                {o.timeSlot}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            {typeof o.total === "number" && (
+              <span className="text-sm font-semibold">
+                ₹{o.total.toFixed(0)}
+              </span>
+            )}
+            {o.paymentMethod && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+                {paymentLabel(o.paymentMethod)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* customer */}
+        <div className="text-xs text-neutral-200">
+          <p className="font-medium text-sm">
+            {o.customer?.name || "Walk-in customer"}
+          </p>
+          {o.customer?.phone && (
+            <p className="text-xs text-neutral-300">{o.customer.phone}</p>
+          )}
+        </div>
+
+        {/* fulfilment block */}
+        {lines.length > 0 && (
+          <div className="text-[11px] bg-[#41101a] border border-[#5b101f] rounded-lg px-2.5 py-2 space-y-0.5 text-neutral-100">
+            <div className="uppercase tracking-wide text-[10px] text-neutral-300">
+              Fulfilment
+            </div>
+            {lines.map((l, idx) => (
+              <div key={idx}>{l}</div>
+            ))}
+          </div>
         )}
+
+        {/* items */}
         {o.items && o.items.length > 0 && (
-          <div className="mt-1 space-y-0.5">
+          <div className="text-xs text-neutral-200 border border-[#5b101f] rounded-lg px-2.5 py-2 space-y-0.5">
             {o.items.map((it) => (
               <div key={it.id}>
                 {it.quantity} × {it.productName}
@@ -205,84 +275,85 @@ export default function DispatchBoard() {
             ))}
           </div>
         )}
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
-        <div className="flex flex-wrap gap-1 items-center">
-          <span
-            className={`text-[10px] px-2 py-0.5 rounded-full ${
-              statusColorClasses[o.status]
-            }`}
-          >
-            {o.status.replace(/_/g, " ")}
-          </span>
-          {o.paymentStatus && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
-              {o.paymentStatus}
+        {/* status + actions */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+          <div className="flex flex-wrap gap-1 items-center">
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded-full ${
+                statusColorClasses[o.status]
+              }`}
+            >
+              {o.status.replace(/_/g, " ")}
             </span>
-          )}
-        </div>
+            {o.paymentStatus && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+                {o.paymentStatus}
+              </span>
+            )}
+          </div>
 
-        <div className="flex flex-wrap gap-1 justify-end">
-          {o.status === "PENDING" && (
-            <>
-              <button
-                onClick={() => updateStatus(o.id, "CONFIRMED")}
-                className="text-[11px] px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
-              >
-                Confirm
-              </button>
-              <button
-                onClick={() => updateStatus(o.id, "CANCELLED")}
-                className="text-[11px] px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
-              >
-                Cancel
-              </button>
-            </>
-          )}
-
-          {o.status === "CONFIRMED" && (
-            <button
-              onClick={() => updateStatus(o.id, "PREPARING")}
-              className="text-[11px] px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
-            >
-              Send to kitchen
-            </button>
-          )}
-
-          {o.status === "PREPARING" && (
-            <>
-              {o.fulfilmentMode === "PICKUP" && (
+          <div className="flex flex-wrap gap-1 justify-end">
+            {o.status === "PENDING" && (
+              <>
                 <button
-                  onClick={() => updateStatus(o.id, "COMPLETED")}
-                  className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                  onClick={() => updateStatus(o.id, "CONFIRMED")}
+                  className="text-[11px] px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
                 >
-                  Picked up
+                  Confirm
                 </button>
-              )}
-              {o.fulfilmentMode !== "PICKUP" && (
                 <button
-                  onClick={() => updateStatus(o.id, "OUT_FOR_DELIVERY")}
-                  className="text-[11px] px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
+                  onClick={() => updateStatus(o.id, "CANCELLED")}
+                  className="text-[11px] px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
                 >
-                  Out for delivery
+                  Cancel
                 </button>
-              )}
-            </>
-          )}
+              </>
+            )}
 
-          {o.status === "OUT_FOR_DELIVERY" && (
-            <button
-              onClick={() => updateStatus(o.id, "COMPLETED")}
-              className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
-            >
-              Delivered
-            </button>
-          )}
+            {o.status === "CONFIRMED" && (
+              <button
+                onClick={() => updateStatus(o.id, "PREPARING")}
+                className="text-[11px] px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+              >
+                Send to kitchen
+              </button>
+            )}
+
+            {o.status === "PREPARING" && (
+              <>
+                {o.fulfilmentMode === "PICKUP" && (
+                  <button
+                    onClick={() => updateStatus(o.id, "COMPLETED")}
+                    className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                  >
+                    Picked up
+                  </button>
+                )}
+                {o.fulfilmentMode !== "PICKUP" && (
+                  <button
+                    onClick={() => updateStatus(o.id, "OUT_FOR_DELIVERY")}
+                    className="text-[11px] px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
+                  >
+                    Out for delivery
+                  </button>
+                )}
+              </>
+            )}
+
+            {o.status === "OUT_FOR_DELIVERY" && (
+              <button
+                onClick={() => updateStatus(o.id, "COMPLETED")}
+                className="text-[11px] px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+              >
+                Delivered
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // ---- Render -------------------------------------------------------------
   return (
@@ -370,7 +441,7 @@ export default function DispatchBoard() {
         })}
       </div>
 
-      {/* === BOARD VIEW (kitchen-style status window) ======================= */}
+      {/* === BOARD VIEW ===================================================== */}
       {viewMode === "board" && (
         <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-3">
           {(
@@ -423,139 +494,158 @@ export default function DispatchBoard() {
             </div>
           )}
 
-          {filteredOrders.map((o) => (
-            <div
-              key={o.id}
-              className="bg-[#34030d] border border-[#5b101f] rounded-xl p-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3"
-            >
-              <div className="space-y-1 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">
-                    #{o.displayId ?? o.id}
-                  </span>
-                  <span className="text-xs text-neutral-400">
-                    {formatTime(o.createdAt)}
-                  </span>
-                  <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
-                    {modeLabel(o.fulfilmentMode)}
-                  </span>
-                  {o.timeSlot && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2a30] text-teal-100 border border-teal-700">
-                      Slot: {o.timeSlot}
-                    </span>
-                  )}
-                </div>
+          {filteredOrders.map((o) => {
+            const lines = fulfilmentLines(o);
 
-                <div className="text-sm">
-                  <p className="font-medium">
-                    {o.customer?.name || "Walk-in customer"}
-                  </p>
-                  {o.customer?.phone && (
-                    <p className="text-xs text-neutral-300">
-                      {o.customer.phone}
-                    </p>
-                  )}
-                </div>
-
-                {o.items && o.items.length > 0 && (
-                  <div className="text-xs text-neutral-200">
-                    {o.items.map((it) => (
-                      <div key={it.id}>
-                        {it.quantity} × {it.productName}
-                        {it.variantLabel ? ` (${it.variantLabel})` : ""}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-col items-start md:items-end gap-2 min-w-[220px]">
-                <div className="flex flex-wrap gap-2 items-center">
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full ${
-                      statusColorClasses[o.status]
-                    }`}
-                  >
-                    {o.status.replace(/_/g, " ")}
-                  </span>
-
-                  {o.paymentStatus && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
-                      {o.paymentStatus}
-                    </span>
-                  )}
-
-                  {typeof o.total === "number" && (
+            return (
+              <div
+                key={o.id}
+                className="bg-[#34030d] border border-[#5b101f] rounded-xl p-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3"
+              >
+                <div className="space-y-2 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold">
-                      ₹{o.total.toFixed(0)}
+                      #{o.displayId ?? o.id}
                     </span>
+                    <span className="text-xs text-neutral-400">
+                      {formatTime(o.createdAt)}
+                    </span>
+                    <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#22030a] border border-[#7b1a30] text-rose-100">
+                      {modeLabel(o.fulfilmentMode)}
+                    </span>
+                    {o.timeSlot && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2a30] text-teal-100 border border-teal-700">
+                        Slot: {o.timeSlot}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="text-sm">
+                    <p className="font-medium">
+                      {o.customer?.name || "Walk-in customer"}
+                    </p>
+                    {o.customer?.phone && (
+                      <p className="text-xs text-neutral-300">
+                        {o.customer.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  {lines.length > 0 && (
+                    <div className="text-[11px] bg-[#41101a] border border-[#5b101f] rounded-lg px-3 py-2 space-y-0.5 text-neutral-100">
+                      <div className="uppercase tracking-wide text-[10px] text-neutral-300">
+                        Fulfilment
+                      </div>
+                      {lines.map((l, idx) => (
+                        <div key={idx}>{l}</div>
+                      ))}
+                    </div>
+                  )}
+
+                  {o.items && o.items.length > 0 && (
+                    <div className="text-xs text-neutral-200">
+                      {o.items.map((it) => (
+                        <div key={it.id}>
+                          {it.quantity} × {it.productName}
+                          {it.variantLabel ? ` (${it.variantLabel})` : ""}
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2 justify-end">
-                  {o.status === "PENDING" && (
-                    <>
-                      <button
-                        onClick={() => updateStatus(o.id, "CONFIRMED")}
-                        className="text-xs px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
-                      >
-                        Confirm
-                      </button>
-                      <button
-                        onClick={() => updateStatus(o.id, "CANCELLED")}
-                        className="text-xs px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  )}
-
-                  {o.status === "CONFIRMED" && (
-                    <button
-                      onClick={() => updateStatus(o.id, "PREPARING")}
-                      className="text-xs px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+                <div className="flex flex-col items-start md:items-end gap-2 min-w-[220px]">
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full ${
+                        statusColorClasses[o.status]
+                      }`}
                     >
-                      Send to kitchen
-                    </button>
-                  )}
+                      {o.status.replace(/_/g, " ")}
+                    </span>
 
-                  {o.status === "PREPARING" && (
-                    <>
-                      {o.fulfilmentMode === "PICKUP" && (
-                        <button
-                          onClick={() =>
-                            updateStatus(o.id, "COMPLETED")
-                          }
-                          className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
-                        >
-                          Picked up
-                        </button>
-                      )}
-                      {o.fulfilmentMode !== "PICKUP" && (
-                        <button
-                          onClick={() =>
-                            updateStatus(o.id, "OUT_FOR_DELIVERY")
-                          }
-                          className="text-xs px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
-                        >
-                          Out for delivery
-                        </button>
-                      )}
-                    </>
-                  )}
+                    {o.paymentStatus && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+                        {o.paymentStatus}
+                      </span>
+                    )}
 
-                  {o.status === "OUT_FOR_DELIVERY" && (
-                    <button
-                      onClick={() => updateStatus(o.id, "COMPLETED")}
-                      className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
-                    >
-                      Delivered
-                    </button>
-                  )}
+                    {o.paymentMethod && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#12291e] text-emerald-100 border border-emerald-700">
+                        {paymentLabel(o.paymentMethod)}
+                      </span>
+                    )}
+
+                    {typeof o.total === "number" && (
+                      <span className="text-sm font-semibold">
+                        ₹{o.total.toFixed(0)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    {o.status === "PENDING" && (
+                      <>
+                        <button
+                          onClick={() => updateStatus(o.id, "CONFIRMED")}
+                          className="text-xs px-3 py-1 rounded-full bg-blue-700 hover:bg-blue-600"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          onClick={() => updateStatus(o.id, "CANCELLED")}
+                          className="text-xs px-3 py-1 rounded-full bg-rose-700 hover:bg-rose-600"
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    )}
+
+                    {o.status === "CONFIRMED" && (
+                      <button
+                        onClick={() => updateStatus(o.id, "PREPARING")}
+                        className="text-xs px-3 py-1 rounded-full bg-purple-700 hover:bg-purple-600"
+                      >
+                        Send to kitchen
+                      </button>
+                    )}
+
+                    {o.status === "PREPARING" && (
+                      <>
+                        {o.fulfilmentMode === "PICKUP" && (
+                          <button
+                            onClick={() => updateStatus(o.id, "COMPLETED")}
+                            className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                          >
+                            Picked up
+                          </button>
+                        )}
+                        {o.fulfilmentMode !== "PICKUP" && (
+                          <button
+                            onClick={() =>
+                              updateStatus(o.id, "OUT_FOR_DELIVERY")
+                            }
+                            className="text-xs px-3 py-1 rounded-full bg-indigo-700 hover:bg-indigo-600"
+                          >
+                            Out for delivery
+                          </button>
+                        )}
+                      </>
+                    )}
+
+                    {o.status === "OUT_FOR_DELIVERY" && (
+                      <button
+                        onClick={() => updateStatus(o.id, "COMPLETED")}
+                        className="text-xs px-3 py-1 rounded-full bg-emerald-700 hover:bg-emerald-600"
+                      >
+                        Delivered
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

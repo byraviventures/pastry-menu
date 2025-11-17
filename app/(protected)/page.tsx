@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 
 // === Site Settings (you can use these later in UI if you want) ============
 const SITE = {
@@ -210,7 +210,7 @@ function Header({
         {/* LEFT: profile button */}
         <button
           onClick={onOpenProfile}
-          className="px-4 py-1 text-xs rounded-full border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+          className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
         >
           My Brulée
         </button>
@@ -326,7 +326,6 @@ function Header({
     </header>
   );
 }
-
 
 /* ------------------------------------------------------------------------ */
 /* CATEGORY TABS                                                            */
@@ -756,6 +755,33 @@ function ProfileDrawer({
   const lastOrders = data?.lastOrders ?? [];
   const promos = data?.promos ?? [];
 
+  // --- infer last fulfilment (backend can send data.lastFulfilment) -------
+  let lastFulfilment: any = null;
+  const source =
+    data?.lastFulfilment ||
+    (lastOrders.length > 0 ? lastOrders[0] : currentOrder);
+
+  if (source) {
+    lastFulfilment = {
+      mode: source.mode || source.fulfilmentMode,
+      timeSlot: source.timeSlot,
+      door: source.door,
+      address1: source.address1 || source.addressLine1,
+      address2: source.address2 || source.addressLine2,
+      city: source.city,
+      pin: source.pin,
+      apartment: source.apartment,
+    };
+  }
+
+  const modeLabel = (m?: string) => {
+    const up = (m || "").toUpperCase();
+    if (up === "PICKUP") return "Pickup at Brulée";
+    if (up === "OLYMPIA") return "Olympia Delivery";
+    if (up === "DELIVERY") return "Delivery";
+    return "—";
+  };
+
   return (
     <div className={`fixed inset-0 z-50 ${open ? "" : "pointer-events-none"}`}>
       <div
@@ -771,18 +797,18 @@ function ProfileDrawer({
       >
         <div className="flex flex-col h-full">
           {/* header */}
-          <div className="p-4 border-b border-[#5a0d0f] flex items-center justify-between">
-            <h2 className="font-semibold">My Brulée</h2>
+          <div className="p-4 border-b border-[#5a0d0f] bg-[#721113] backdrop-blur flex items-center justify-between">
+            <h2 className="font-semibold text-[#ede0d1]">My Brulée</h2>
             <button
               onClick={onClose}
-              className="text-sm underline text-[#fcefe2]/80"
+              className="text-sm underline text-[#ede0d1]/80"
             >
               Close
             </button>
           </div>
 
           {/* content */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#721113] backdrop-blur">
             {loading && <p className="text-sm">Loading profile…</p>}
             {error && (
               <p className="text-sm text-red-400">
@@ -819,6 +845,53 @@ function ProfileDrawer({
                     {new Date(profile.createdAt).toLocaleDateString()}
                   </div>
                 </div>
+
+                {/* last fulfilment preference */}
+                {lastFulfilment && (
+                  <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-1">
+                    <div className="text-xs uppercase tracking-wide opacity-70">
+                      Saved fulfilment preference
+                    </div>
+                    <div className="text-sm font-semibold">
+                      {modeLabel(lastFulfilment.mode)}
+                      {lastFulfilment.timeSlot && (
+                        <> • {lastFulfilment.timeSlot}</>
+                      )}
+                    </div>
+                    {(lastFulfilment.address1 ||
+                      lastFulfilment.city ||
+                      lastFulfilment.pin) && (
+                      <div className="text-xs opacity-80 leading-snug">
+                        {lastFulfilment.door && (
+                          <>
+                            {lastFulfilment.door},{" "}
+                          </>
+                        )}
+                        {lastFulfilment.apartment && (
+                          <>
+                            {lastFulfilment.apartment},{" "}
+                          </>
+                        )}
+                        {lastFulfilment.address1 && (
+                          <>
+                            {lastFulfilment.address1},{" "}
+                          </>
+                        )}
+                        {lastFulfilment.address2 && (
+                          <>
+                            {lastFulfilment.address2},{" "}
+                          </>
+                        )}
+                        {lastFulfilment.city && <>{lastFulfilment.city} </>}
+                        {lastFulfilment.pin && <>- {lastFulfilment.pin}</>}
+                      </div>
+                    )}
+                    <div className="text-[11px] opacity-60 mt-1">
+                      We&apos;ll use this as the default on your next checkout.
+                      You can always change it on the order page.
+                    </div>
+                  </div>
+                )}
 
                 {/* current order */}
                 <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4">
@@ -943,7 +1016,12 @@ function ProfileDrawer({
 /* CHECKOUT                                                                 */
 /* ------------------------------------------------------------------------ */
 
-function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps) {
+function Checkout({
+  cart,
+  onBack,
+  onPlaceOrder,
+  isPlacingOrder,
+}: CheckoutProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -962,6 +1040,63 @@ function Checkout({ cart, onBack, onPlaceOrder, isPlacingOrder }: CheckoutProps)
   const [slot, setSlot] = useState("ASAP (30-45 min)");
 
   const [porterConfirmed, setPorterConfirmed] = useState(false);
+
+  // === NEW: prefill from /api/session/profile =============================
+  useEffect(() => {
+    const loadProfileDefaults = async () => {
+      try {
+        const res = await fetch("/api/session/profile", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const p = data?.profile;
+        if (p) {
+          setName((prev) => (prev ? prev : p.name || ""));
+          setPhone((prev) => (prev ? prev : p.phone || ""));
+          setEmail((prev) => (prev ? prev : p.email || ""));
+        }
+
+        const source =
+          data?.lastFulfilment ||
+          (data?.lastOrders && data.lastOrders[0]) ||
+          data?.currentOrder;
+
+        if (!source) return;
+
+        const backendMode =
+          (source.mode || source.fulfilmentMode || "").toUpperCase();
+
+        if (backendMode === "PICKUP") setMode("pickup");
+        else if (backendMode === "OLYMPIA") setMode("olympia");
+        else if (backendMode === "DELIVERY") {
+          setMode("delivery");
+          setPorterConfirmed(true); // they already accepted once
+        }
+
+        const lf: any = {
+          timeSlot: source.timeSlot || source.slot,
+          door: source.door,
+          address1: source.address1 || source.addressLine1,
+          address2: source.address2 || source.addressLine2,
+          city: source.city,
+          pin: source.pin,
+          apartment: source.apartment,
+        };
+
+        setSlot((prev) => (prev ? prev : lf.timeSlot || "ASAP (30-45 min)"));
+        setDoor((prev) => (prev ? prev : lf.door || ""));
+        setAddress1((prev) => (prev ? prev : lf.address1 || ""));
+        setAddress2((prev) => (prev ? prev : lf.address2 || ""));
+        setCity((prev) => (prev ? prev : lf.city || ""));
+        setPin((prev) => (prev ? prev : lf.pin || ""));
+        setApartment((prev) => (prev ? prev : lf.apartment || ""));
+      } catch (e) {
+        console.error("Failed to prefill checkout from profile", e);
+      }
+    };
+
+    loadProfileDefaults();
+  }, []);
 
   const OLYMPIA_BLOCKS = [
     "Citrine Block",
@@ -1329,7 +1464,7 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
 /* ------------------------------------------------------------------------ */
 
 export default function Page() {
-   const [activeCat, setActiveCat] = useState(MENU[0].id);
+  const [activeCat, setActiveCat] = useState(MENU[0].id);
   const [q, setQ] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<any[]>([]);
@@ -1453,8 +1588,7 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-surface pb-16 text-text">
-    <Header onOpenProfile={() => setProfileOpen(true)} />
-  
+      <Header onOpenProfile={() => setProfileOpen(true)} />
 
       {route === "menu" && (
         <>
@@ -1500,10 +1634,10 @@ export default function Page() {
       )}
 
       <ProfileDrawer
-       open={profileOpen}
-       onClose={() => setProfileOpen(false)}
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
       />
-      
+
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
