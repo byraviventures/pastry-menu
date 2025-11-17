@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-// ensure this route is always dynamic (no caching)
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: NextRequest) {
-  // If you only want today's orders, keep this; else you can remove the filter
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const orders = await prisma.order.findMany({
     where: {
-      createdAt: {
-        gte: today,
-      },
+      createdAt: { gte: today },
     },
     orderBy: {
       createdAt: "desc",
@@ -24,7 +20,10 @@ export async function GET(_req: NextRequest) {
     },
   });
 
-  // 🔥 VERY IMPORTANT: we return the status exactly as stored in DB.
-  // No mapping, no overriding.
+  console.log(
+    "GET /api/admin/orders →",
+    orders.map((o) => ({ id: o.id, status: o.status }))
+  );
+
   return NextResponse.json(orders, { status: 200 });
 }

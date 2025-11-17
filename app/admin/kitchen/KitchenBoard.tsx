@@ -77,16 +77,21 @@ export default function KitchenBoard({ initialOrders }: Props) {
   // Poll every 7 seconds
   useEffect(() => {
     const fetchOrders = async () => {
-      try {
-        setIsRefreshing(true);
-        const res = await fetch("/api/admin/orders");
-        if (!res.ok) return;
-        const data = await res.json();
-        setOrders(data);
-      } finally {
-        setIsRefreshing(false);
-      }
-    };
+  try {
+    setIsRefreshing(true);
+    const res = await fetch("/api/admin/orders");
+    if (!res.ok) return;
+    const data = await res.json();
+    console.log("KitchenBoard fetchOrders:", data.map((o: any) => ({
+      id: o.id,
+      status: o.status,
+      fulfilmentMode: o.fulfilmentMode,
+    })));
+    setOrders(data);
+  } finally {
+    setIsRefreshing(false);
+  }
+};
 
     fetchOrders();
     const id = setInterval(fetchOrders, 7000);
@@ -103,51 +108,43 @@ export default function KitchenBoard({ initialOrders }: Props) {
 
   // Group by status for columns
   const grouped: Record<OrderStatus, Order[]> = useMemo(() => {
-    const base: any = {
-      PENDING: [],
-      CONFIRMED: [],
-      PREPARING: [],
-      OUT_FOR_DELIVERY: [],
-      COMPLETED: [],
-      CANCELLED: [],
-    };
-    for (const o of filtered) {
-      base[o.status].push(o);
-    }
-    return base;
-  }, [filtered]);
-
-  const updateStatus = async (orderId: number, status: OrderStatus) => {
-    try {
-      // optimistic update
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status } : o))
-      ); 
-      
-      const res = await fetch(`/api/admin/orders/${orderId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        console.error("Status update failed", data);
-        // optional rollback:
-        // setOrders(prev => prev); // next poll will fix it anyway
-        return;
-      } 
-
-      const updated = await res.json();
-
-      // sync with whatever DB has
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: updated.status } : o))
-      );
-    } catch (e) {
-      console.error(e);
-    }
+  const base: any = {
+    PENDING: [],
+    CONFIRMED: [],
+    PREPARING: [],
+    OUT_FOR_DELIVERY: [],
+    COMPLETED: [],
+    CANCELLED: [],
   };
+  for (const o of filtered) {
+    base[o.status].push(o);
+  }
+  return base;
+}, [filtered]);
+
+
+ const updateStatus = async (orderId: number, status: OrderStatus) => {
+  try {
+    // optimistic
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+    );
+
+    const res = await fetch(`/api/admin/orders/${orderId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      console.error("Status update failed", data);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+};
+
 
   // Allowed next actions per status
   const actionsForStatus: Record<OrderStatus, OrderStatus[]> = {

@@ -19,6 +19,8 @@ export async function PATCH(req: NextRequest, context: any) {
     const body = (await req.json()) as { status?: string };
     const status = body.status as AllowedStatus | undefined;
 
+    console.log("PATCH status body:", body, "params:", params);
+
     if (!status) {
       return NextResponse.json(
         { error: "Missing status" },
@@ -43,11 +45,16 @@ export async function PATCH(req: NextRequest, context: any) {
 
     const order = await prisma.order.update({
       where: { id: idNum },
-      data: { status },  // this is persisted in DB
+      data: { status }, // persisted in DB
       include: {
         customer: true,
         items: true,
       },
+    });
+
+    console.log("PATCH updated order:", {
+      id: order.id,
+      status: order.status,
     });
 
     return NextResponse.json(order, { status: 200 });
