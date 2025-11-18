@@ -80,7 +80,7 @@ const MENU = [
         desc: "Layers of evaporated milk-soaked savoiardi and Mango-blended mascarpone, finished with a Mango gel couli",
         veg: true,
         price: 350,
-        img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
+        img: "/Menu/Mango.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: true },
           { id: "Large", label: "Celebration", delta: 400, available: false },
@@ -94,7 +94,7 @@ const MENU = [
         desc: "Layers of Almond milk-soaked savoiardi and Coconut-blended mascarpone, finished with a white chocolate Ganache, Dry coconut",
         veg: true,
         price: 400,
-        img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?q=80&w=1200&auto=format&fit=crop",
+        img: "/Menu/Raffaello.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: false },
           { id: "Large", label: "Celebration", delta: 400, available: false },
@@ -114,7 +114,12 @@ const MENU = [
         desc: "A rich, velvety smooth cheesecake with a signature tangy finish",
         veg: true,
         price: 300,
-        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        images: [
+          { src: "/Menu/Classicberry.png", alt: "Classic tiramisu Berry topping" },
+          { src: "/Menu/Classicmango.png", alt: "Classic tiramisu mango topping" },
+        ],
+        // optional, acts as fallback
+        img: "/Menu/Classicberry.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: true },
           { id: "Large", label: "Celebration", delta: 400, available: false },
@@ -131,7 +136,7 @@ const MENU = [
         desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish",
         veg: true,
         price: 350,
-        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        img: "/Menu/DarkChocolate.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: true },
           { id: "Large", label: "Celebration", delta: 400, available: false },
@@ -152,7 +157,7 @@ const MENU = [
         desc: "A rich, velvety smooth and chocolaty cheesecake with a signature Sweet-bitter finish",
         veg: true,
         price: 350,
-        img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476b?q=80&w=1200&auto=format&fit=crop",
+        img: "/Menu/FilterCoffee.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: false },
           { id: "Large", label: "Celebration", delta: 400, available: false },
@@ -387,8 +392,18 @@ function DishCard({
     item.variants?.[0]?.id || "std"
   );
   const [addons, setAddons] = useState<string[]>([]);
+  const [imageIndex, setImageIndex] = useState(0);
 
   const productAvailable = item.available !== false;
+
+  // multiple images support
+  const images = (item.images as { src: string; alt?: string }[]) || [];
+  const hasMultipleImages = images.length > 1;
+
+  const mainImageSrc =
+    images[imageIndex]?.src || item.img || "/fallback.jpg";
+  const mainImageAlt =
+    images[imageIndex]?.alt || item.name || "Product image";
 
   const variantObj = useMemo(() => {
     const v = (item.variants || []).find((x: any) => x.id === variant);
@@ -404,14 +419,52 @@ function DishCard({
   const total = calcItemTotal(item.price, variantObj.delta ?? 0, addonObjs);
   const canAdd = productAvailable && variantAvailable;
 
+  const goPrevImage = () => {
+    if (!hasMultipleImages) return;
+    setImageIndex((prev) =>
+      prev === 0 ? images.length - 1 : prev - 1
+    );
+  };
+
+  const goNextImage = () => {
+    if (!hasMultipleImages) return;
+    setImageIndex((prev) =>
+      prev === images.length - 1 ? 0 : prev + 1
+    );
+  };
+
   return (
     <div className="rounded-2xl border border-line shadow-sm overflow-hidden bg-surfaceAlt">
+      {/* IMAGE BLOCK WITH ARROWS ON TOP */}
       <div className="relative">
         <img
-          src={item.img}
-          alt={item.name}
+          src={mainImageSrc}
+          alt={mainImageAlt}
           className="h-64 w-full object-cover"
         />
+
+        {hasMultipleImages && (
+          <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-white">
+            <button
+              type="button"
+              onClick={goPrevImage}
+              className="px-1.5 py-0.5 rounded-full hover:bg-white/20"
+            >
+              ←
+            </button>
+            <span className="px-1">
+              {imageIndex + 1}/{images.length}
+            </span>
+            <button
+              type="button"
+              onClick={goNextImage}
+              className="px-1.5 py-0.5 rounded-full hover:bg-white/20"
+            >
+              →
+            </button>
+          </div>
+        )}
+
         {!productAvailable && (
           <div className="absolute inset-0 bg-black/40 grid place-items-center">
             <span className="px-3 py-1 rounded-full bg-[#721113]/80 backdrop-blur text-[#ede0d1] text-xs font-semibold">
@@ -421,6 +474,7 @@ function DishCard({
         )}
       </div>
 
+      {/* REST OF THE CARD (unchanged except it uses total etc.) */}
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -510,6 +564,7 @@ function DishCard({
     </div>
   );
 }
+
 
 /* ------------------------------------------------------------------------ */
 /* CART DRAWER                                                              */
