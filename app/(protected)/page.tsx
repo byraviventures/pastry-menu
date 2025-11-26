@@ -210,12 +210,12 @@ function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#721113] backdrop-blur border-b border-[#721113]">
+    <header className="sticky top-0 z-40 bg-[#121146] backdrop-blur border-b border-[#721113]">
       <div className="max-w-6xl mx-auto px-5 py-1 flex items-center gap-3">
         {/* LEFT: profile button */}
         <button
           onClick={onOpenProfile}
-          className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+          className="px-3 py-1 text-sm rounded-xl border border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
         >
           My Brulée
         </button>
@@ -226,7 +226,7 @@ function Header({
             <img
               src="/Logofull.png"
               alt="Brulée logo"
-              className="w-52 h-20 rounded-xl object-cover"
+              className="px-3 py-1 w-39 h-15 object-cover"
             />
           </div>
         </div>
@@ -234,7 +234,7 @@ function Header({
         {/* RIGHT: logout */}
         <button
           onClick={logout}
-          className="px-3 py-1 text-sm rounded-xl border border-[#ede0d1]/60 text-[#ede0d1] hover:bg-[#ede0d1]/10"
+          className="px-3 py-1 text-sm rounded-xl border border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
         >
           Logout
         </button>
@@ -242,14 +242,14 @@ function Header({
       {/* second bar + dropdowns stay as you already have */}
 
       {/* SECOND BAR (Contact / Delivery / About) */}
-      <div className="border-t border-[#5a0d0f] bg-[#721113]">
+      <div className="border-t border-[#C4A26C] bg-[#121146]">
         <div className="max-w-6xl mx-auto px-4 flex justify-center gap-4 py-1">
           <button
             onClick={() => toggleSection("contact")}
             className={`px-3 py-1 text-sm rounded-full border ${
               activeSection === "contact"
-                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
-                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+                ? "bg-[#F5F2F0] text-[#121146] border-[#C4A26C]]"
+                : "text-[#ede0d1] border-transparent hover:border-[#FED38D]/60"
             }`}
           >
             Contact
@@ -258,8 +258,8 @@ function Header({
             onClick={() => toggleSection("Delivery")}
             className={`px-3 py-1 text-sm rounded-full border ${
               activeSection === "Delivery"
-                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
-                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+                ? "bg-[#F5F2F0] text-[#121146] border-[#C4A26C]"
+                : "text-[#ede0d1] border-transparent hover:border-[#FED38D]/60"
             }`}
           >
             Delivery
@@ -268,8 +268,8 @@ function Header({
             onClick={() => toggleSection("about")}
             className={`px-3 py-1 text-sm rounded-full border ${
               activeSection === "about"
-                ? "bg-[#ede0d1] text-[#721113] border-[#ede0d1]"
-                : "text-[#ede0d1] border-transparent hover:bg-[#8c1720]"
+                ? "bg-[#F5F2F0] text-[#121146] border-[#C4A26C]"
+                : "text-[#ede0d1] border-transparent hover:border-[#FED38D]/60"
             }`}
           >
             About Us
@@ -279,40 +279,40 @@ function Header({
 
       {/* DROPDOWNS */}
       {activeSection === "contact" && (
-        <div className="border-t border-[#721113] bg-[#ede0d1]">
+        <div className="border-t border-[#C4A26C] bg-[#F5F2F0]">
           <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
             <div>
-              <div className="font-semibold text-[#721113]">Working Hours</div>
-              <div>Mon - Sun • 12:00 – 22:00</div>
+              <div className="font-semibold text-[#121146]">Working Hours</div>
+              <div className="text-gray-900">Mon - Sun • 12:00 – 22:00</div>
             </div>
             <div>
-              <div className="font-semibold text-[#721113]">Location</div>
-              <div>11C, Olympia Opaline, Diamond Block, Navalur, Chennai</div>
+              <div className="font-semibold text-[#121146]">Location</div>
+              <div className="text-gray-900">11C, Olympia Opaline, Diamond Block, Navalur, Chennai</div>
             </div>
             <div>
-              <div className="font-semibold text-[#721113]">Instagram</div>
+              <div className="font-semibold text-[#121146]">Instagram</div>
               <a
                 href="https://instagram.com"
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className="underline text-gray-900"
               >
                 @bruleeindia
               </a>
-              <div className="font-semibold text-[#721113] mt-2">E-mail</div>
-              <div>byraviventures@gmail.com</div>
+              <div className="font-semibold text-[#121146] mt-2">E-mail</div>
+              <div className="text-gray-900">byraviventures@gmail.com</div>
             </div>
             <div>
-              <div className="font-semibold text-[#721113]">Contact</div>
-              <div>+91-97886 66750 / +91-91501 75026</div>
+              <div className="font-semibold text-[#121146]">Contact</div>
+              <div className="text-gray-900">+91-97886 66750 / +91-91501 75026</div>
             </div>
           </div>
         </div>
       )}
 
       {activeSection === "Delivery" && (
-        <div className="border-t border-[#721113] bg-[#ede0d1]">
-          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
+        <div className="border-t border-[#C4A26C] bg-[#F5F2F0]">
+          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left text-[#121146]">
             Olympia Opaline: Free Delivery. Other Locations: Shipping via
             Porter, Cost borne by Customer
           </div>
@@ -320,8 +320,8 @@ function Header({
       )}
 
       {activeSection === "about" && (
-        <div className="border-t border-[#721113] bg-[#ede0d1]">
-          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left">
+        <div className="border-t border-[#C4A26C] bg-[#F5F2F0]">
+          <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left text-[#121146]">
             Artisanal patisserie and boulangerie in Navalur, hand-crafted
             desserts baked in small batches with French technique and local
             soul.
@@ -356,10 +356,10 @@ function CategoryTabs({
           <button
             key={c.id}
             onClick={() => setActive(c.id)}
-            className={`px-3 py-1.5 rounded-full border ${
+            className={`px-3 py-1.5 rounded-full border text-[#121146] shadow-xl p-8 ${
               active === c.id
-                ? "bg-[#721113] text-[#ede0d1] border-[#ede0d1]"
-                : "hover:bg-gray-100"
+                ? "bg-[#121146] text-[#FED38D] border-[#FED38D]/60"
+                : "hover:bg-[#F5F2F0]"
             }`}
           >
             {c.name}
@@ -370,7 +370,7 @@ function CategoryTabs({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search menu…"
-          className="w-full md:w-64 px-3 py-2 rounded-xl border"
+          className="w-full md:w-64 px-3 py-2 rounded-xl text-[#C4A26C] bg-[#F5F2F0] border-[#C4A26C] shadow-xl p-8"
         />
       </div>
     </div>
@@ -434,7 +434,7 @@ function DishCard({
   };
 
   return (
-    <div className="rounded-2xl border border-line shadow-sm overflow-hidden bg-surfaceAlt">
+    <div className="rounded-2xl border border-line shadow-sm overflow-hidden bg-[#F5F2F0] shadow-xl">
       {/* IMAGE BLOCK WITH ARROWS ON TOP */}
       <div className="relative">
         <img
@@ -444,7 +444,7 @@ function DishCard({
         />
 
         {hasMultipleImages && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-white">
+          <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/20 backdrop-blur-sm rounded-full px-2 py-1 text-xs text-white">
             <button
               type="button"
               onClick={goPrevImage}
@@ -467,7 +467,7 @@ function DishCard({
 
         {!productAvailable && (
           <div className="absolute inset-0 bg-black/40 grid place-items-center">
-            <span className="px-3 py-1 rounded-full bg-[#721113]/80 backdrop-blur text-[#ede0d1] text-xs font-semibold">
+            <span className="px-3 py-1 rounded-full bg-[#121146]/80 backdrop-blur text-[#C4A26C] text-xs font-thin border-[#C4A26C]">
               Coming Soon
             </span>
           </div>
@@ -478,10 +478,10 @@ function DishCard({
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-lg">{item.name}</h3>
-            <p className="text-sm text-textMuted">{item.desc}</p>
+            <h3 className="font-semibold text-lg text-[#121146]">{item.name}</h3>
+            <p className="text-sm text-textMuted text-gray-600">{item.desc}</p>
           </div>
-          <div className="text-right font-semibold">{currency(total)}</div>
+          <div className="text-right font-semibold text-[#121146]">{currency(total)}</div>
         </div>
 
         {/* Variants */}
@@ -498,8 +498,8 @@ function DishCard({
                   className={`px-3 py-1.5 rounded-full border text-sm transition
                     ${
                       active
-                        ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
-                        : "bg-surfaceAlt text-brand border-brand hover:bg-brand/10"
+                        ? "bg-[#121146] text-[#ede0d1] border-[#]"
+                        : "bg-surfaceAlt text-[#121146] border-brand hover:bg-brand/10"
                     }
                     ${vAvail ? "" : "opacity-50 cursor-not-allowed"}`}
                 >
@@ -520,7 +520,7 @@ function DishCard({
               return (
                 <label
                   key={a.id}
-                  className={`px-3 py-1.5 rounded-full border text-sm select-none border-line
+                  className={`px-3 py-1.5 rounded-full border text-sm select-none border-line text-[#121146]
                     ${
                       aAvail
                         ? "cursor-pointer bg-surfaceAlt"
@@ -554,7 +554,7 @@ function DishCard({
           className={`w-full py-2 rounded-xl transition
             ${
               canAdd
-                ? "bg-[#721113] text-[#ede0d1] border border-[#ede0d1] hover:opacity-95"
+                ? "bg-[#121146] text-[#ede0d1] border border-[#ede0d1] hover:bg-[#121146] hover:text-[#FED38D]"
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
             }`}
         >
@@ -564,7 +564,6 @@ function DishCard({
     </div>
   );
 }
-
 
 /* ------------------------------------------------------------------------ */
 /* CART DRAWER                                                              */
@@ -636,17 +635,17 @@ function CartDrawer({
         onClick={onClose}
       />
       <div
-        className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#721113]/80 backdrop-blur border-b border-gray-200 shadow-xl transition-transform ${
+        className={`absolute right-0 top-0 h-full w-full sm:w-[420px] bg-[#121146]/80 backdrop-blur border-b border-[#121146] shadow-xl transition-transform ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <div className="flex flex-col h-full">
           {/* HEADER */}
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="font-semibold text-[#ede0d1]">Your Cart</h2>
+          <div className="p-4 border-b flex items-center justify-between border-[#C4A26C]">
+            <h2 className="font-semibold text-[#FED38D]">Your Cart</h2>
             <button
               onClick={onClose}
-              className="text-sm underline text-[#ede0d1]"
+              className="text-sm underline text-[#FED38D]"
             >
               Close
             </button>
@@ -660,7 +659,7 @@ function CartDrawer({
               cart.map((it: any) => (
                 <div
                   key={it.lineKey}
-                  className="flex gap-3 border rounded-xl p-3 bg-[#ede0d1]/60 backdrop-blur border-bold border-[#721113]"
+                  className="flex gap-3 border rounded-xl p-3 bg-[#F5F2F0]/80 backdrop-blur border-bold border-[#FED38D]"
                 >
                   <img
                     src={it.img}
@@ -668,30 +667,30 @@ function CartDrawer({
                     className="w-19 h-19 object-cover rounded-lg"
                   />
                   <div className="flex-1">
-                    <div className="font-medium">{it.name}</div>
-                    <div className="text-xs text-[#721113]">
+                    <div className="font-bold text-[#121146]">{it.name}</div>
+                    <div className="text-xs text-[#121146]">
                       {it.variant?.label}
                     </div>
                     {it.addons?.length ? (
-                      <div className="text-xs text-[#721113]">
+                      <div className="text-xs text-[#121146]">
                         Add-ons:{" "}
                         {it.addons.map((a: any) => a.label).join(", ")}
                       </div>
                     ) : null}
                     <div className="mt-1 flex items-center justify-between">
-                      <div className="font-semibold">
+                      <div className="font-semibold text-[#121146]">
                         {currency(it.total * it.qty)}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 text-[#121146]">
                         <button
-                          className="px-2 py-1 border rounded"
+                          className="px-2 py-1 border rounded border-[#121146] hover:text-[#FED38D] hover:bg-[#121146]"
                           onClick={() => updateQty(it.lineKey, -1)}
                         >
                           -
                         </button>
                         <div className="min-w-6 text-center">{it.qty}</div>
                         <button
-                          className="px-2 py-1 border rounded"
+                          className="px-2 py-1 border rounded border-[#121146] hover:text-[#FED38D] hover:bg-[#121146]"
                           onClick={() => updateQty(it.lineKey, +1)}
                         >
                           +
@@ -711,10 +710,10 @@ function CartDrawer({
           </div>
 
           {/* FOOTER */}
-          <div className="p-5 border-t space-y-4 bg-[#721113]/5 backdrop-blur">
+          <div className="p-5 border-t space-y-4 bg-[#721113]/5 backdrop-blur border-[#C4A26C]">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-[#ede0d1]">Subtotal</span>
-              <span className="font-semibold text-[#ede0d1]">
+              <span className="text-sm text-[#FED38D]">Subtotal</span>
+              <span className="font-semibold text-[#FED38D]">
                 {currency(subtotal)}
               </span>
             </div>
@@ -734,7 +733,7 @@ function CartDrawer({
                     />
                     <button
                       onClick={applyPromo}
-                      className="px-3 py-2 rounded-xl bg-[#ede0d1] text-[#721113] text-sm font-semibold"
+                      className="px-3 py-2 rounded-xl bg-[#F5F2F0]/80 text-[#121146] text-sm font-semibold hover:bg-[#121146] hover:text-[#FED38D]"
                     >
                       Apply
                     </button>
@@ -751,9 +750,9 @@ function CartDrawer({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-sm text-[#ede0d1]">
+                <div className="flex items-center justify-between text-sm text-[#FED38D]">
                   <span>Total</span>
-                  <span className="font-semibold">{currency(total)}</span>
+                  <span className="font-semibold text-[#FED38D]">{currency(total)}</span>
                 </div>
               </>
             )}
@@ -763,7 +762,7 @@ function CartDrawer({
               disabled={!canCheckout}
               className={`font-bold w-full py-3 rounded-xl border-[#721113] ${
                 canCheckout
-                  ? "bg-[#ede0d1] text-[#721113]"
+                  ? "bg-[#F5F2F0]/80 border-[#121146] text-[#121146] hover:bg-[#121146] hover:text-[#FED38D] hover:border-[#FED38D]"
                   : "bg-gray-300 text-gray-500 cursor-not-allowed"
               }`}
             >
@@ -852,18 +851,18 @@ function ProfileDrawer({
       >
         <div className="flex flex-col h-full">
           {/* header */}
-          <div className="p-4 border-b border-[#5a0d0f] bg-[#721113] backdrop-blur flex items-center justify-between">
-            <h2 className="font-semibold text-[#ede0d1]">My Brulée</h2>
+          <div className="p-4 border-b border-[#C4A26C] sm:w-[420px] bg-[#121146]/80 backdrop-blur border-b border-[#121146] shadow-xl flex items-center justify-between">
+            <h2 className="font-semibold text-[#FED38D]">My Brulée</h2>
             <button
               onClick={onClose}
-              className="text-sm underline text-[#ede0d1]/80"
+              className="text-sm underline text-[#FED38D]/80"
             >
               Close
             </button>
           </div>
 
           {/* content */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#721113] backdrop-blur">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#F5F2F0] border-b border-[#121146] shadow-xlr">
             {loading && <p className="text-sm">Loading profile…</p>}
             {error && (
               <p className="text-sm text-red-400">
@@ -880,7 +879,7 @@ function ProfileDrawer({
             {profile && (
               <>
                 {/* profile box */}
-                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-1">
+                <div className="rounded-2xl border border-[#FED38D] bg-[#121146] p-4 space-y-1">
                   <div className="text-xs uppercase tracking-wide opacity-70">
                     Profile
                   </div>
@@ -903,7 +902,7 @@ function ProfileDrawer({
 
                 {/* last fulfilment preference */}
                 {lastFulfilment && (
-                  <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-1">
+                  <div className="rounded-2xl border border-[#FED38D] bg-[#121146] p-4 space-y-1">
                     <div className="text-xs uppercase tracking-wide opacity-70">
                       Saved fulfilment preference
                     </div>
@@ -949,7 +948,7 @@ function ProfileDrawer({
                 )}
 
                 {/* current order */}
-                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4">
+                <div className="rounded-2xl border border-[#FED38D] bg-[#121146] p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="text-xs uppercase tracking-wide opacity-70">
                       Current order
@@ -995,7 +994,7 @@ function ProfileDrawer({
                 </div>
 
                 {/* last orders */}
-                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-2">
+                <div className="rounded-2xl border border-[#FED38D] bg-[#121146] p-4 space-y-2">
                   <div className="text-xs uppercase tracking-wide opacity-70">
                     Last orders
                   </div>
@@ -1007,7 +1006,7 @@ function ProfileDrawer({
                   {lastOrders.slice(0, 5).map((o: any) => (
                     <div
                       key={o.id}
-                      className="text-xs border border-[#5a0d0f] rounded-xl px-3 py-2 space-y-1"
+                      className="text-xs border border-[#FED38D] rounded-xl px-3 py-2 space-y-1"
                     >
                       <div className="flex justify-between">
                         <span className="font-semibold">
@@ -1028,7 +1027,7 @@ function ProfileDrawer({
                 </div>
 
                 {/* promo codes */}
-                <div className="rounded-2xl border border-[#5a0d0f] bg-[#4a1014]/60 p-4 space-y-2">
+                <div className="rounded-2xl border border-[#FED38D] bg-[#121146] p-4 space-y-2">
                   <div className="text-xs uppercase tracking-wide opacity-70">
                     Available offers
                   </div>
@@ -1241,33 +1240,33 @@ function Checkout({
         <button
           type="button"
           onClick={onBack}
-          className="text-sm  text-[#721113]"
+          className="text-sm  text-[#121146]"
         >
           ← Back
         </button>
-        <h2 className="font-semibold text-lg text-[#721113]">Checkout</h2>
+        <h2 className="font-semibold text-lg text-[#121146]">Checkout</h2>
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
         {/* LEFT: contact + fulfilment */}
         <div className="space-y-4">
           {/* CONTACT */}
-          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
-            <div className="font-medium mb-2 text-[#721113]">Contact</div>
+          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+            <div className="font-semibold mb-2 text-[#121146]">Contact</div>
             <input
-              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
               placeholder="Your name"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <input
-              className="w-full mb-2 px-3 py-2 border rounded-xl"
+              className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
               placeholder="Phone number"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
             <input
-              className="w-full px-3 py-2 border rounded-xl"
+              className="w-full px-3 py-2 border rounded-xl text-[#121146]"
               placeholder="Email (for receipt)"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -1275,8 +1274,8 @@ function Checkout({
           </div>
 
           {/* FULFILMENT */}
-          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
-            <div className="font-medium mb-2 text-[#721113]">Fulfilment</div>
+          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+            <div className="font-semibold mb-2 text-[#121146]">Fulfilment</div>
 
             <div className="flex gap-2 mb-3">
               {[
@@ -1293,8 +1292,8 @@ function Checkout({
                   }}
                   className={`px-3 py-1.5 rounded-full border ${
                     mode === m.id
-                      ? "bg-[#721113] text-[#ede0d1] border-[#721113]"
-                      : "text-[#721113]"
+                      ? "bg-[#121146] text-[#FED38D] border-[#FED38D]"
+                      : "text-[#121146] hover:bg-[#121146] hover:text-[#FED38D]"
                   }`}
                 >
                   {m.label}
@@ -1305,33 +1304,33 @@ function Checkout({
             {mode === "delivery" && (
               <>
                 <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
                   placeholder="Address line 1"
                   value={address1}
                   onChange={(e) => setAddress1(e.target.value)}
                 />
                 <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
                   placeholder="Address line 2"
                   value={address2}
                   onChange={(e) => setAddress2(e.target.value)}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    className="px-3 py-2 border rounded-xl"
+                    className="px-3 py-2 border rounded-xl text-[#121146]"
                     placeholder="City"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                   />
                   <input
-                    className="px-3 py-2 border rounded-xl"
+                    className="px-3 py-2 border rounded-xl text-[#121146]"
                     placeholder="PIN code"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                   />
                 </div>
 
-                <label className="mt-3 flex items-start gap-2 text-sm text-[#721113]">
+                <label className="mt-3 flex items-start gap-2 text-sm text-[#121146]">
                   <input
                     type="checkbox"
                     className="mt-1"
@@ -1349,13 +1348,13 @@ function Checkout({
             {mode === "olympia" && (
               <>
                 <input
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
                   placeholder="Door number (e.g. 11C)"
                   value={door}
                   onChange={(e) => setDoor(e.target.value)}
                 />
                 <select
-                  className="w-full mb-2 px-3 py-2 border rounded-xl"
+                  className="w-full mb-2 px-3 py-2 border rounded-xl text-[#ede0d1] bg-[#121146]"
                   value={apartment}
                   onChange={(e) => setApartment(e.target.value)}
                 >
@@ -1379,11 +1378,11 @@ function Checkout({
             )}
 
             <div className="mt-3">
-              <label className="text-sm text-[#721113]">Time slot</label>
+              <label className="text-sm font-medium text-[#121146]">Time slot</label>
               <select
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
-                className="w-full mt-1 px-3 py-2 border rounded-xl"
+                className="w-full mt-1 px-3 py-2 border rounded-xl text-[#ede0d1] bg-[#121146]"
               >
                 {slots.map((s) => (
                   <option key={s} value={s}>
@@ -1397,13 +1396,13 @@ function Checkout({
 
         {/* RIGHT: payment + submit */}
         <div className="space-y-4">
-          <div className="p-4 border rounded-2xl bg-[#ede0d1]">
-            <div className="font-medium mb-2 text-[#721113]">Payment</div>
+          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+            <div className="font-semibold mb-2 text-[#121146]">Payment</div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 className={`px-3 py-2 border rounded-xl ${
-                  payment === "online" ? "bg-[#721113] text-[#ede0d1]" : ""
+                  payment === "online" ? "bg-[#121146] text-[#FED38D]" : "hover:bg-[#121146] hover:text-[#FED38D]"
                 }`}
                 onClick={() => setPayment("online")}
               >
@@ -1414,7 +1413,7 @@ function Checkout({
                 type="button"
                 disabled={mode === "delivery"}
                 className={`px-3 py-2 border rounded-xl ${
-                  payment === "cod" ? "bg-[#721113] text-[#ede0d1]" : ""
+                  payment === "cod" ? "bg-[#121146] text-[#FED38D]" : "hover:bg-[#121146] hover:text-[#FED38D]"
                 } ${
                   mode === "delivery"
                     ? "opacity-50 cursor-not-allowed"
@@ -1440,7 +1439,7 @@ function Checkout({
           <button
             type="submit"
             disabled={isPlacingOrder}
-            className="w-full py-3 rounded-xl bg-[#721113] text-[#ede0d1] border-[#721113] disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-[#121146] text-[#FED38D] border-[#FED38D] disabled:opacity-60"
           >
             {isPlacingOrder ? "Placing order..." : "Place Order"}
           </button>
@@ -1465,17 +1464,17 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
 
   return (
     <div className="max-w-xl mx-auto px-4 py-10 text-center">
-      <div className="mx-auto w-16 h-16 rounded-2xl bg-brand text-white grid place-items-center text-2xl">
+      <div className="mx-auto w-16 h-16 rounded-2xl bg-brand text-[#1A1A1A] grid place-items-center text-2xl">
         ✓
       </div>
 
-      <h2 className="mt-4 font-semibold text-xl">Order Placed</h2>
+      <h2 className="mt-4 font-semibold text-xl text-[#121146]">Order Placed</h2>
       <p className="text-gray-600">
         Your order #CK{Math.floor(Math.random() * 9000) + 1000} is being
         prepared. ETA 40 mins.
       </p>
 
-      <div className="mt-6 grid gap-2 text-left">
+      <div className="mt-6 grid gap-2 text-left font-semibold text-[#121146]">
         {[
           { t: "Order Confirmed", d: "We've received your order" },
           { t: "Baking in Progress", d: "The Magic is Happening!" },
@@ -1499,13 +1498,13 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
       <div className="mt-8 flex flex-col items-center gap-3">
         <button
           onClick={onBackHome}
-          className="w-48 px-4 py-2 border rounded-xl text-[#721113] border-[#721113] hover:bg-[#721113]/10"
+          className="w-48 px-4 py-2 border rounded-xl text-[#121146] border-[#121146] hover:bg-[#F5F2F0]/50"
         >
           Back to Menu
         </button>
         <button
           onClick={logout}
-          className="w-30 px-4 py-2 border rounded-xl text-[#ede0d1] border-[#721113] bg-[#721113]"
+          className="w-30 px-4 py-2 border rounded-xl text-[#FED38D] border-[#121146] bg-[#121146]"
         >
           Logout
         </button>
@@ -1660,8 +1659,8 @@ export default function Page() {
             ))}
           </div>
           <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
-            <div className="rounded-2xl border p-4">
-              <div className="font-semibold mb-1">Allergy & Kitchen Info</div>
+            <div className="rounded-2xl border p-4 border-[#121146] bg-[#F5F2F0] shadow-xl">
+              <div className="font-semibold mb-1 text-[#121146]">Allergy & Kitchen Info</div>
               <p className="text-sm text-gray-600">
                 We handle gluten, nuts, dairy, and eggs. For severe allergies,
                 call before ordering: +91-97886-66750.
@@ -1706,14 +1705,14 @@ export default function Page() {
 
       <div className="fixed bottom-3 inset-x-0 px-4">
         <div className="max-w-6xl mx-auto">
-          <div className="flex items-center gap-2 bg-[#721113]/90 backdrop-blur border-b border-[#721113] text-[#ede0d1] rounded-2xl shadow-lg px-4 py-3">
+          <div className="flex items-center gap-2 bg-[#121146]/90 backdrop-blur border-b border-[#FED38D] text-[#ede0d1] rounded-2xl shadow-lg px-4 py-3">
             <div className="text-sm opacity-90">Order direct & save fees</div>
-            <div className="ml-auto text-sm">
+            <div className="ml-auto text-sm text-[#FED38D]">
               Cart: {cart.length} item(s)
             </div>
             <button
               onClick={() => setCartOpen(true)}
-              className="px-3 py-1.5 bg-[#ede0d1]/90 backdrop-blur border-b border-gray-200 text-[#721113] font-semibold rounded-xl"
+              className="px-3 py-1.5 bg-[#F5F2F0]/90 backdrop-blur border-b border text-[#121146] font-semibold rounded-xl hover:bg-[#121146] hover:text-[#FED38D]"
             >
               View Cart
             </button>

@@ -90,26 +90,26 @@ export default function LoginPage() {
           alt=""
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 backdrop-blur-lg bg-[#721113]" />
+        <div className="absolute inset-0 backdrop-blur-lg bg-[#D9D9DE]" />
       </div>
 
       {/* Centered card */}
       <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="w-full max-w-md rounded-2xl border border-white/40 bg-[#ede0d1]/90 backdrop-blur-md shadow-xl p-6">
+        <div className="w-full max-w-md rounded-2xl border border-white/40 bg-[#F5F2F0] shadow-xl p-8">
           {/* Brand header */}
           <div className="flex items-center gap-3 mb-4">
             <img
               src="/Logo.png"
               alt="Logo"
-              className="h-16 w-16 rounded-xl object-cover border border-[#721113]/20"
+              className="h-16 w-16 rounded-xl object-cover border border-[#]/20"
             />
             <div>
-              <div className="text-lg font-semibold text-[#721113]">Brulée – Patisserie &amp; Boulangerie</div>
+              <div className="text-lg font-semibold text-[#121146]">Brulée – Patisserie &amp; Boulangerie</div>
               <div className="text-xs text-gray-600">Order direct &amp; save fees</div>
             </div>
           </div>
 
-          <h1 className="text-xl font-semibold mb-1 text-[#721113]">
+          <h1 className="text-xl font-semibold mb-1 text-[#121146]">
             {mode === 'signin' ? 'Welcome back' : 'Create an account'}
           </h1>
           <p className="text-sm text-gray-600 mb-5">
@@ -124,22 +124,22 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3 py-2 rounded-xl border border-[#721113] bg-white/70"
+              className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg-white/70"
             />
             <input
               type="password"
               value={pwd}
               onChange={(e) => setPwd(e.target.value)}
               placeholder="Password (min 6 chars)"
-              className="w-full px-3 py-2 rounded-xl border border-[#721113] bg-white/70"
+              className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg-white/70"
             />
 
-            {error && <div className="text-[#721113] text-sm">{error}</div>}
+            {error && <div className="text-[#121146] text-sm">{error}</div>}
 
             <button
               onClick={handleSubmit}
               disabled={!canSubmit || loading}
-              className="w-full py-2 rounded-xl bg-[#721113] text-[#ede0d1] hover:opacity-95 disabled:opacity-60"
+              className="w-full py-2 rounded-xl bg-[#121146] text-[#D9D9DE] hover:opacity-95 disabled:opacity-60"
             >
               {loading
                 ? mode === 'signin' ? 'Signing in…' : 'Creating account…'
@@ -149,11 +149,11 @@ export default function LoginPage() {
             <div className="flex items-center justify-between text-sm">
               <button
                 onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-                className="underline text-[#721113]"
+                className="underline text-[#121146]"
               >
                 {mode === 'signin' ? "Create account" : "Have an account? Sign in"}
               </button>
-              <button onClick={resetPassword} className="underline text-[#721113]">
+              <button onClick={resetPassword} className="underline text-[#121146]">
                 Forgot password?
               </button>
             </div>
