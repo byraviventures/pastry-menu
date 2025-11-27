@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { initializeApp, getApps } from 'firebase/app';
 import {
@@ -9,6 +9,7 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
 } from 'firebase/auth';
+import { signIn } from "next-auth/react";
 
 // --- Your Firebase config (keep your values) ---
 const firebaseConfig = {
@@ -20,6 +21,7 @@ const firebaseConfig = {
   appId: "1:1055852640516:web:463b8467c3992348c07851",
   measurementId: "G-R68K20KW1K",
 };
+
 if (!getApps().length) initializeApp(firebaseConfig);
 const auth = getAuth();
 
@@ -53,7 +55,7 @@ export default function LoginPage() {
 
       document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
       document.cookie = `userEmail=${encodeURIComponent(
-       cleanedEmail
+        cleanedEmail
       )}; path=/; max-age=${60 * 60 * 24 * 7}`;
 
       localStorage.setItem('userEmail', cleanedEmail);
@@ -64,6 +66,18 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogle = () => {
+    signIn("google", {
+      callbackUrl: "/", // change to "/foh" or whatever if you want
+    });
+  };
+
+  const handleApple = () => {
+    signIn("apple", {
+      callbackUrl: "/", // change to "/foh" or whatever if you want
+    });
   };
 
   const resetPassword = async () => {
@@ -101,11 +115,15 @@ export default function LoginPage() {
             <img
               src="/Logo.png"
               alt="Logo"
-              className="h-16 w-16 rounded-xl object-cover border border-[#]/20"
+              className="h-16 w-16 rounded-xl object-cover border border-black/10"
             />
             <div>
-              <div className="text-lg font-semibold text-[#121146]">Brulée – Patisserie &amp; Boulangerie</div>
-              <div className="text-xs text-gray-600">Order direct &amp; save fees</div>
+              <div className="text-lg font-semibold text-[#121146]">
+                Brulée – Patisserie &amp; Boulangerie
+              </div>
+              <div className="text-xs text-gray-600">
+                Order direct &amp; save fees
+              </div>
             </div>
           </div>
 
@@ -118,6 +136,7 @@ export default function LoginPage() {
               : 'Sign up to start ordering.'}
           </p>
 
+          {/* Email / password block */}
           <div className="space-y-3">
             <input
               type="email"
@@ -134,7 +153,11 @@ export default function LoginPage() {
               className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg-white/70"
             />
 
-            {error && <div className="text-[#121146] text-sm">{error}</div>}
+            {error && (
+              <div className="text-[#121146] text-sm">
+                {error}
+              </div>
+            )}
 
             <button
               onClick={handleSubmit}
@@ -142,21 +165,75 @@ export default function LoginPage() {
               className="w-full py-2 rounded-xl bg-[#121146] text-[#D9D9DE] hover:opacity-95 disabled:opacity-60"
             >
               {loading
-                ? mode === 'signin' ? 'Signing in…' : 'Creating account…'
-                : mode === 'signin' ? 'Sign in' : 'Sign up'}
+                ? mode === 'signin'
+                  ? 'Signing in…'
+                  : 'Creating account…'
+                : mode === 'signin'
+                ? 'Sign in'
+                : 'Sign up'}
             </button>
 
             <div className="flex items-center justify-between text-sm">
               <button
-                onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+                onClick={() =>
+                  setMode(mode === 'signin' ? 'signup' : 'signin')
+                }
                 className="underline text-[#121146]"
               >
-                {mode === 'signin' ? "Create account" : "Have an account? Sign in"}
+                {mode === 'signin'
+                  ? 'Create account'
+                  : 'Have an account? Sign in'}
               </button>
-              <button onClick={resetPassword} className="underline text-[#121146]">
+              <button
+                onClick={resetPassword}
+                className="underline text-[#121146]"
+              >
                 Forgot password?
               </button>
             </div>
+          </div>
+
+          {/* Divider */}
+          <div className="mt-6 mb-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-gray-300" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-[#F5F2F0] px-2 text-gray-500">
+                  or continue with
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Social login buttons */}
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={handleGoogle}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-sm text-gray-800"
+            >
+              <img
+                src="/icons/google.svg"
+                alt=""
+                className="w-4 h-4"
+              />
+              <span>Continue with Google</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleApple}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-black bg-black text-sm text-white hover:bg-[#111]"
+            >
+              <img
+                src="/icons/apple.svg"
+                alt=""
+                className="w-4 h-4 invert"
+              />
+              <span>Continue with Apple</span>
+            </button>
           </div>
 
           <div className="mt-6 text-[11px] text-gray-600 text-center">

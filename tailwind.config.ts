@@ -17,7 +17,7 @@ const config: Config = {
         line: "#E5E7EB",
         text: "#1F2937",
         textMuted: "#6B7280",
-        selectedBg: "#721113",
+        selectedBg: "#121146",
         selectedText: "#ede0d1"
       },
     },
