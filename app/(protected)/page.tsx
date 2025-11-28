@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
 
-// === Site Settings (you can use these later in UI if you want) ============
+// === Site Settings =========================================================
 const SITE = {
   name: "Brulée – Patisserie & Boulangerie",
   hours: "Open • 12:00–22:00",
@@ -116,10 +116,15 @@ const MENU = [
         veg: true,
         price: 300,
         images: [
-          { src: "/Menu/Classicberry.png", alt: "Classic tiramisu Berry topping" },
-          { src: "/Menu/Classicmango.png", alt: "Classic tiramisu mango topping" },
+          {
+            src: "/Menu/Classicberry.png",
+            alt: "Classic tiramisu Berry topping",
+          },
+          {
+            src: "/Menu/Classicmango.png",
+            alt: "Classic tiramisu mango topping",
+          },
         ],
-        // optional, acts as fallback
         img: "/Menu/Classicberry.png",
         variants: [
           { id: "Small", label: "Signature", delta: 0, available: true },
@@ -127,7 +132,12 @@ const MENU = [
         ],
         addons: [
           { id: "berries", label: "Berry Compote", price: 30, available: true },
-          { id: "bitterorange", label: "Bitter Orange Compote", price: 30, available: true },
+          {
+            id: "bitterorange",
+            label: "Bitter Orange Compote",
+            price: 30,
+            available: true,
+          },
           { id: "Mango", label: "Mango Jelly", price: 30, available: true },
         ],
       },
@@ -144,9 +154,18 @@ const MENU = [
           { id: "Large", label: "Celebration", delta: 400, available: false },
         ],
         addons: [
-          {id: "Callets", label: "Dark Chocolate Callets", price: 50, available: true },
-          {id: "Ganche", label: "Spl Chocolate Ganache", price: 30, available: true} ,
-          
+          {
+            id: "Callets",
+            label: "Dark Chocolate Callets",
+            price: 50,
+            available: true,
+          },
+          {
+            id: "Ganche",
+            label: "Spl Chocolate Ganache",
+            price: 30,
+            available: true,
+          },
         ],
       },
       {
@@ -185,13 +204,35 @@ function calcItemTotal(
 }
 
 /* ------------------------------------------------------------------------ */
+/* SCROLL HOOK                                                              */
+/* ------------------------------------------------------------------------ */
+
+function useScrollFlag(threshold = 40) {
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > threshold);
+    };
+
+    onScroll(); // run once on mount
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [threshold]);
+
+  return isScrolled;
+}
+
+/* ------------------------------------------------------------------------ */
 /* HEADER                                                                   */
 /* ------------------------------------------------------------------------ */
 
 function Header({
   onOpenProfile,
+  isScrolled,
 }: {
   onOpenProfile: () => void;
+  isScrolled: boolean;
 }) {
   const [activeSection, setActiveSection] = useState<
     "contact" | "about" | "Delivery" | null
@@ -201,7 +242,7 @@ function Header({
     setActiveSection((prev) => (prev === section ? null : section));
   };
 
- const logout = () => {
+  const logout = () => {
     // Clear your custom cookies and local storage
     localStorage.removeItem("userEmail");
 
@@ -211,19 +252,20 @@ function Header({
 
     // Tell NextAuth to clear its own session cookie
     signOut({
-      callbackUrl: "/login", // Send user to login page after logout
+      callbackUrl: "/login",
     });
   };
 
   return (
     <header className="sticky top-0 z-40 bg-[#121146] backdrop-blur border-b border-[#721113]">
+      {/* TOP ROW ------------------------------------------------------------ */}
       <div className="max-w-6xl mx-auto px-5 py-1 flex items-center gap-3">
         {/* LEFT: profile button */}
         <button
           onClick={onOpenProfile}
-          className="px-3 py-1 text-sm rounded-xl border border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
+          className="px-1 py-1 text-sm rounded-full border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
         >
-          My Brulée
+          <img src="/icons/Profile.png" alt="" className="w-4 h-4" />
         </button>
 
         {/* CENTER: logo */}
@@ -240,15 +282,21 @@ function Header({
         {/* RIGHT: logout */}
         <button
           onClick={logout}
-          className="px-3 py-1 text-sm rounded-xl border border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
+          className="px-1 py-1 text-sm rounded-full border-[#FED38D]/60 text-[#FED38D] hover:bg-[#F5F2F0] hover:text-[#121146]"
         >
-          Logout
+          <img src="/icons/Exit.png" alt="" className="w-4 h-4" />
         </button>
       </div>
-      {/* second bar + dropdowns stay as you already have */}
 
-      {/* SECOND BAR (Contact / Delivery / About) */}
-      <div className="border-t border-[#C4A26C] bg-[#121146]">
+      {/* SECOND BAR (Contact / Delivery / About) – hides on scroll ---------- */}
+      <div
+        className={`border-t border-[#C4A26C] bg-[#121146] overflow-hidden transition-all duration-300
+        ${
+          isScrolled
+            ? "max-h-0 opacity-0 -translate-y-2 pointer-events-none"
+            : "max-h-16 opacity-100 translate-y-0"
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-4 flex justify-center gap-4 py-1">
           <button
             onClick={() => toggleSection("contact")}
@@ -283,7 +331,7 @@ function Header({
         </div>
       </div>
 
-      {/* DROPDOWNS */}
+      {/* DROPDOWNS ---------------------------------------------------------- */}
       {activeSection === "contact" && (
         <div className="border-t border-[#C4A26C] bg-[#F5F2F0]">
           <div className="max-w-6xl mx-auto px-4 py-3 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
@@ -293,7 +341,9 @@ function Header({
             </div>
             <div>
               <div className="font-semibold text-[#121146]">Location</div>
-              <div className="text-gray-900">11C, Olympia Opaline, Diamond Block, Navalur, Chennai</div>
+              <div className="text-gray-900">
+                11C, Olympia Opaline, Diamond Block, Navalur, Chennai
+              </div>
             </div>
             <div>
               <div className="font-semibold text-[#121146]">Instagram</div>
@@ -310,14 +360,16 @@ function Header({
             </div>
             <div>
               <div className="font-semibold text-[#121146]">Contact</div>
-              <div className="text-gray-900">+91-97886 66750 / +91-91501 75026</div>
+              <div className="text-gray-900">
+                +91-97886 66750 / +91-91501 75026
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {activeSection === "Delivery" && (
-        <div className="border-t border-[#C4A26C] bg-[#F5F2F0]">
+        <div className="border-t border-[#] bg-[#F5F2F0]">
           <div className="max-w-6xl mx-auto px-4 py-3 text-sm text-center md:text-left text-[#121146]">
             Olympia Opaline: Free Delivery. Other Locations: Shipping via
             Porter, Cost borne by Customer
@@ -362,7 +414,7 @@ function CategoryTabs({
           <button
             key={c.id}
             onClick={() => setActive(c.id)}
-            className={`px-3 py-1.5 rounded-full border text-[#121146] shadow-xl p-8 ${
+            className={`px-3 py-1.5 rounded-full text-[#121146] shadow-xl ${
               active === c.id
                 ? "bg-[#121146] text-[#FED38D] border-[#FED38D]/60"
                 : "hover:bg-[#F5F2F0]"
@@ -376,7 +428,7 @@ function CategoryTabs({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search menu…"
-          className="w-full md:w-64 px-3 py-2 rounded-xl text-[#C4A26C] bg-[#F5F2F0] border-[#C4A26C] shadow-xl p-8"
+          className="w-full md:w-64 px-3 py-2 rounded-xl text-[#C4A26C] bg-[#F5F2F0] border-[#] shadow-xl"
         />
       </div>
     </div>
@@ -402,12 +454,10 @@ function DishCard({
 
   const productAvailable = item.available !== false;
 
-  // multiple images support
   const images = (item.images as { src: string; alt?: string }[]) || [];
   const hasMultipleImages = images.length > 1;
 
-  const mainImageSrc =
-    images[imageIndex]?.src || item.img || "/fallback.jpg";
+  const mainImageSrc = images[imageIndex]?.src || item.img || "/fallback.jpg";
   const mainImageAlt =
     images[imageIndex]?.alt || item.name || "Product image";
 
@@ -427,20 +477,16 @@ function DishCard({
 
   const goPrevImage = () => {
     if (!hasMultipleImages) return;
-    setImageIndex((prev) =>
-      prev === 0 ? images.length - 1 : prev - 1
-    );
+    setImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
   };
 
   const goNextImage = () => {
     if (!hasMultipleImages) return;
-    setImageIndex((prev) =>
-      prev === images.length - 1 ? 0 : prev + 1
-    );
+    setImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
   return (
-    <div className="rounded-2xl border border-line shadow-sm overflow-hidden bg-[#F5F2F0] shadow-xl">
+    <div className="rounded-2xl border-line shadow-sm overflow-hidden bg-[#F5F2F0] shadow-xl">
       {/* IMAGE BLOCK WITH ARROWS ON TOP */}
       <div className="relative">
         <img
@@ -480,14 +526,20 @@ function DishCard({
         )}
       </div>
 
-      {/* REST OF THE CARD (unchanged except it uses total etc.) */}
+      {/* REST OF THE CARD */}
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-lg text-[#121146]">{item.name}</h3>
-            <p className="text-sm text-textMuted text-gray-600">{item.desc}</p>
+            <h3 className="font-semibold text-lg text-[#121146]">
+              {item.name}
+            </h3>
+            <p className="text-sm text-textMuted text-gray-600">
+              {item.desc}
+            </p>
           </div>
-          <div className="text-right font-semibold text-[#121146]">{currency(total)}</div>
+          <div className="text-right font-semibold text-[#121146]">
+            {currency(total)}
+          </div>
         </div>
 
         {/* Variants */}
@@ -501,7 +553,7 @@ function DishCard({
                   key={v.id}
                   onClick={() => vAvail && setVariant(v.id)}
                   disabled={!vAvail}
-                  className={`px-3 py-1.5 rounded-full border text-sm transition
+                  className={`px-3 py-1.5 rounded-full text-sm transition hover:bg-[#121146] hover:text-[#FED38D]
                     ${
                       active
                         ? "bg-[#121146] text-[#ede0d1] border-[#]"
@@ -526,7 +578,7 @@ function DishCard({
               return (
                 <label
                   key={a.id}
-                  className={`px-3 py-1.5 rounded-full border text-sm select-none border-line text-[#121146]
+                  className={`px-3 py-1.5 rounded-full text-sm select-none border-line text-[#121146] hover:bg-[#121146] hover:text-[#FED38D]
                     ${
                       aAvail
                         ? "cursor-pointer bg-surfaceAlt"
@@ -673,7 +725,9 @@ function CartDrawer({
                     className="w-19 h-19 object-cover rounded-lg"
                   />
                   <div className="flex-1">
-                    <div className="font-bold text-[#121146]">{it.name}</div>
+                    <div className="font-bold text-[#121146]">
+                      {it.name}
+                    </div>
                     <div className="text-xs text-[#121146]">
                       {it.variant?.label}
                     </div>
@@ -689,14 +743,16 @@ function CartDrawer({
                       </div>
                       <div className="flex items-center gap-2 text-[#121146]">
                         <button
-                          className="px-2 py-1 border rounded border-[#121146] hover:text-[#FED38D] hover:bg-[#121146]"
+                          className="px-2 py-1 rounded border-[#] hover:text-[#FED38D] hover:bg-[#121146]"
                           onClick={() => updateQty(it.lineKey, -1)}
                         >
                           -
                         </button>
-                        <div className="min-w-6 text-center">{it.qty}</div>
+                        <div className="min-w-6 text-center">
+                          {it.qty}
+                        </div>
                         <button
-                          className="px-2 py-1 border rounded border-[#121146] hover:text-[#FED38D] hover:bg-[#121146]"
+                          className="px-2 py-1 rounded border-[#] hover:text-[#FED38D] hover:bg-[#121146]"
                           onClick={() => updateQty(it.lineKey, +1)}
                         >
                           +
@@ -745,7 +801,9 @@ function CartDrawer({
                     </button>
                   </div>
                   {promoStatus && (
-                    <p className="text-xs text-[#ede0d1]">{promoStatus}</p>
+                    <p className="text-xs text-[#ede0d1]">
+                      {promoStatus}
+                    </p>
                   )}
                 </div>
 
@@ -758,7 +816,9 @@ function CartDrawer({
 
                 <div className="flex items-center justify-between text-sm text-[#FED38D]">
                   <span>Total</span>
-                  <span className="font-semibold text-[#FED38D]">{currency(total)}</span>
+                  <span className="font-semibold text-[#FED38D]">
+                    {currency(total)}
+                  </span>
                 </div>
               </>
             )}
@@ -766,9 +826,9 @@ function CartDrawer({
             <button
               onClick={() => canCheckout && onCheckout()}
               disabled={!canCheckout}
-              className={`font-bold w-full py-3 rounded-xl border-[#721113] ${
+              className={`font-bold w-full py-3 rounded-xl border-[#] ${
                 canCheckout
-                  ? "bg-[#F5F2F0]/80 border-[#121146] text-[#121146] hover:bg-[#121146] hover:text-[#FED38D] hover:border-[#FED38D]"
+                  ? "bg-[#F5F2F0]/80 border-[#] text-[#121146] hover:bg-[#121146] hover:text-[#FED38D] hover:border-[#FED38D]"
                   : "bg-gray-300 text-gray-500 cursor-not-allowed"
               }`}
             >
@@ -780,6 +840,10 @@ function CartDrawer({
     </div>
   );
 }
+
+/* ------------------------------------------------------------------------ */
+/* PROFILE DRAWER                                                           */
+/* ------------------------------------------------------------------------ */
 
 function ProfileDrawer({
   open,
@@ -815,7 +879,6 @@ function ProfileDrawer({
   const lastOrders = data?.lastOrders ?? [];
   const promos = data?.promos ?? [];
 
-  // --- infer last fulfilment (backend can send data.lastFulfilment) -------
   let lastFulfilment: any = null;
   const source =
     data?.lastFulfilment ||
@@ -923,24 +986,16 @@ function ProfileDrawer({
                       lastFulfilment.pin) && (
                       <div className="text-xs opacity-80 leading-snug">
                         {lastFulfilment.door && (
-                          <>
-                            {lastFulfilment.door},{" "}
-                          </>
+                          <>{lastFulfilment.door}, </>
                         )}
                         {lastFulfilment.apartment && (
-                          <>
-                            {lastFulfilment.apartment},{" "}
-                          </>
+                          <>{lastFulfilment.apartment}, </>
                         )}
                         {lastFulfilment.address1 && (
-                          <>
-                            {lastFulfilment.address1},{" "}
-                          </>
+                          <>{lastFulfilment.address1}, </>
                         )}
                         {lastFulfilment.address2 && (
-                          <>
-                            {lastFulfilment.address2},{" "}
-                          </>
+                          <>{lastFulfilment.address2}, </>
                         )}
                         {lastFulfilment.city && <>{lastFulfilment.city} </>}
                         {lastFulfilment.pin && <>- {lastFulfilment.pin}</>}
@@ -1025,9 +1080,7 @@ function ProfileDrawer({
                       <div className="opacity-80">
                         {o.items.map((it: any) => it.productName).join(", ")}
                       </div>
-                      <div className="opacity-80">
-                        Total: ₹{o.total}
-                      </div>
+                      <div className="opacity-80">Total: ₹{o.total}</div>
                     </div>
                   ))}
                 </div>
@@ -1045,7 +1098,7 @@ function ProfileDrawer({
                   {promos.map((p: any) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between text-xs border border-[#5a0d0f] rounded-xl px-3 py-2"
+                      className="flex items-center justify-between text-xs border border-[#] rounded-xl px-3 py-2"
                     >
                       <div>
                         <div className="font-semibold">{p.code}</div>
@@ -1101,7 +1154,6 @@ function Checkout({
 
   const [porterConfirmed, setPorterConfirmed] = useState(false);
 
-  // === NEW: prefill from /api/session/profile =============================
   useEffect(() => {
     const loadProfileDefaults = async () => {
       try {
@@ -1130,7 +1182,7 @@ function Checkout({
         else if (backendMode === "OLYMPIA") setMode("olympia");
         else if (backendMode === "DELIVERY") {
           setMode("delivery");
-          setPorterConfirmed(true); // they already accepted once
+          setPorterConfirmed(true);
         }
 
         const lf: any = {
@@ -1226,7 +1278,7 @@ function Checkout({
       if (payment === "online") {
         return setError(
           "Card / UPI is not available for Other Olympia. Please choose Cash on Delivery."
-        )
+        );
       }
     }
 
@@ -1270,7 +1322,7 @@ function Checkout({
         {/* LEFT: contact + fulfilment */}
         <div className="space-y-4">
           {/* CONTACT */}
-          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+          <div className="p-4 rounded-2xl bg-[#F5F2F0] border-[#121146] shadow-xl">
             <div className="font-semibold mb-2 text-[#121146]">Contact</div>
             <input
               className="w-full mb-2 px-3 py-2 border rounded-xl text-[#121146]"
@@ -1293,7 +1345,7 @@ function Checkout({
           </div>
 
           {/* FULFILMENT */}
-          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+          <div className="p-4 rounded-2xl bg-[#F5F2F0] border-[#121146] shadow-xl">
             <div className="font-semibold mb-2 text-[#121146]">Fulfilment</div>
 
             <div className="flex gap-2 mb-3">
@@ -1397,7 +1449,9 @@ function Checkout({
             )}
 
             <div className="mt-3">
-              <label className="text-sm font-medium text-[#121146]">Time slot</label>
+              <label className="text-sm font-medium text-[#121146]">
+                Time slot
+              </label>
               <select
                 value={slot}
                 onChange={(e) => setSlot(e.target.value)}
@@ -1415,17 +1469,17 @@ function Checkout({
 
         {/* RIGHT: payment + submit */}
         <div className="space-y-4">
-          <div className="p-4 border rounded-2xl bg-[#F5F2F0] border-[#121146]">
+          <div className="p-4 rounded-2xl bg-[#F5F2F0] border-[#121146] shadow-xl">
             <div className="font-semibold mb-2 text-[#121146]">Payment</div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 className={`px-3 py-2 border rounded-xl ${
-                  payment === "online" ? "bg-[#121146] text-[#FED38D]" : "hover:bg-[#121146] hover:text-[#FED38D]"
-                  } ${
-                  mode === "olympia"
-                    ? "opacity-50 cursor-not-allowed"
-                    : ""
+                  payment === "online"
+                    ? "bg-[#121146] text-[#FED38D]"
+                    : "hover:bg-[#121146] hover:text-[#FED38D]"
+                } ${
+                  mode === "olympia" ? "opacity-50 cursor-not-allowed" : ""
                 }`}
                 onClick={() => setPayment("online")}
               >
@@ -1436,7 +1490,9 @@ function Checkout({
                 type="button"
                 disabled={mode === "delivery"}
                 className={`px-3 py-2 border rounded-xl ${
-                  payment === "cod" ? "bg-[#121146] text-[#FED38D]" : "hover:bg-[#121146] hover:text-[#FED38D]"
+                  payment === "cod"
+                    ? "bg-[#121146] text-[#FED38D]"
+                    : "hover:bg-[#121146] hover:text-[#FED38D]"
                 } ${
                   mode === "delivery"
                     ? "opacity-50 cursor-not-allowed"
@@ -1496,7 +1552,9 @@ function OrderStatus({ onBackHome }: { onBackHome: () => void }) {
         ✓
       </div>
 
-      <h2 className="mt-4 font-semibold text-xl text-[#121146]">Order Placed</h2>
+      <h2 className="mt-4 font-semibold text-xl text-[#121146]">
+        Order Placed
+      </h2>
       <p className="text-gray-600">
         Your order #CK{Math.floor(Math.random() * 9000) + 1000} is being
         prepared. ETA 40 mins.
@@ -1554,6 +1612,9 @@ export default function Page() {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  const isScrolled = useScrollFlag(40);
+  const cartCount = cart.reduce((s, it) => s + it.qty, 0);
+
   const categories = MENU.map((c) => ({ id: c.id, name: c.name }));
   const activeItems = useMemo(() => {
     const cat = MENU.find((c) => c.id === activeCat) || MENU[0];
@@ -1567,7 +1628,12 @@ export default function Page() {
     );
   }, [activeCat, q]);
 
-  const addToCart = (item: any, variant: any, addons: any[], total: number) => {
+  const addToCart = (
+    item: any,
+    variant: any,
+    addons: any[],
+    total: number
+  ) => {
     setCart((prev) => {
       const variantId = variant?.id ?? "std";
       const addonKey = (addons || [])
@@ -1670,7 +1736,10 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-surface pb-16 text-text">
-      <Header onOpenProfile={() => setProfileOpen(true)} />
+      <Header
+        onOpenProfile={() => setProfileOpen(true)}
+        isScrolled={isScrolled}
+      />
 
       {route === "menu" && (
         <>
@@ -1687,8 +1756,10 @@ export default function Page() {
             ))}
           </div>
           <div className="max-w-6xl mx-auto px-4 mt-10 mb-20">
-            <div className="rounded-2xl border p-4 border-[#121146] bg-[#F5F2F0] shadow-xl">
-              <div className="font-semibold mb-1 text-[#121146]">Allergy & Kitchen Info</div>
+            <div className="rounded-2xl p-4 border-[#] bg-[#F5F2F0] shadow-xl">
+              <div className="font-semibold mb-1 text-[#121146]">
+                Allergy & Kitchen Info
+              </div>
               <p className="text-sm text-gray-600">
                 We handle gluten, nuts, dairy, and eggs. For severe allergies,
                 call before ordering: +91-97886-66750.
@@ -1731,20 +1802,38 @@ export default function Page() {
         }}
       />
 
-      <div className="fixed bottom-3 inset-x-0 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex items-center gap-2 bg-[#121146]/90 backdrop-blur border-b border-[#FED38D] text-[#ede0d1] rounded-2xl shadow-lg px-4 py-3">
-            <div className="text-sm opacity-90">Order direct & save fees</div>
-            <div className="ml-auto text-sm text-[#FED38D]">
-              Cart: {cart.length} item(s)
-            </div>
-            <button
-              onClick={() => setCartOpen(true)}
-              className="px-3 py-1.5 bg-[#F5F2F0]/90 backdrop-blur border-b border text-[#121146] font-semibold rounded-xl hover:bg-[#121146] hover:text-[#FED38D]"
-            >
-              View Cart
-            </button>
+      {/* FLOATING CART BAR / ISLAND -------------------------------------- */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pointer-events-none">
+        <div
+          className={`pointer-events-auto flex items-center justify-between gap-3 shadow-xl transition-all duration-300 ease-out bg-[#121146]/95 text-[#F5F2F0]
+          ${
+            isScrolled
+              ? "max-w-xs mx-auto rounded-full px-4 py-2 text-xs"
+              : "max-w-6xl mx-auto rounded-t-2xl px-5 py-3 text-sm"
+          }`}
+        >
+          <div className={`flex flex-col ${isScrolled ? "truncate" : ""}`}>
+            <span className="font-medium">
+              Cart: {cartCount} item{cartCount !== 1 ? "s" : ""}
+            </span>
+            {!isScrolled && (
+              <span className="text-[11px] text-[#F5F2F0]/80">
+                Order direct &amp; save fees
+              </span>
+            )}
           </div>
+
+          <button
+            onClick={() => setCartOpen(true)}
+            className={`rounded-full font-semibold transition bg-[#F5F2F0]/95 text-[#121146] border border-[#F5F2F0]
+            ${
+              isScrolled
+                ? "px-3 py-1 text-xs"
+                : "px-4 py-1.5 text-sm"
+            } hover:bg-[#121146] hover:text-[#FED38D] hover:border-[#FED38D]`}
+          >
+            View Cart
+          </button>
         </div>
       </div>
     </div>
