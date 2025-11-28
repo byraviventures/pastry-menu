@@ -1173,9 +1173,16 @@ function Checkout({
 
   const slots = [
     "ASAP (30-45 min)",
-    "Today 6:00-7:00 pm",
-    "Today 7:00-8:00 pm",
-    "Tomorrow 8:00-9:00 am",
+    "Today 12:00-13:00",
+    "Today 14:00-15:00",
+    "Today 15:00-16:00",
+    "Today 16:00-17:00",
+    "Today 17:00-18:00",
+    "Today 18:00-19:00",
+    "Today 19:00-20:00",
+    "Today 20:00-21:00",
+    "Today 21:00-22:00",
+    "Tomorrow 12:00-13:00",
   ];
 
   const handlePlaceOrder = () => {
@@ -1209,6 +1216,12 @@ function Checkout({
         return setError("Door Number is required for Olympia delivery.");
       if (!apartment.trim())
         return setError("Please select your apartment block.");
+
+      if (payment === "online") {
+        return setError(
+          "Card / UPI is not available for Other Olympia. Please choose Cash on Delivery."
+        )
+      }
     }
 
     onPlaceOrder({
@@ -1403,6 +1416,10 @@ function Checkout({
                 type="button"
                 className={`px-3 py-2 border rounded-xl ${
                   payment === "online" ? "bg-[#121146] text-[#FED38D]" : "hover:bg-[#121146] hover:text-[#FED38D]"
+                  } ${
+                  mode === "olympia"
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
                 }`}
                 onClick={() => setPayment("online")}
               >
@@ -1429,6 +1446,11 @@ function Checkout({
             {mode === "delivery" && (
               <p className="text-xs text-red-600 mt-2">
                 Cash on Delivery is not available for Other Delivery.
+              </p>
+            )}
+            {mode === "olympia" && (
+              <p className="text-xs text-red-600 mt-2">
+                Card / UPI is not available for Other Olympia.
               </p>
             )}
             <p className="text-xs text-gray-600 mt-1">
