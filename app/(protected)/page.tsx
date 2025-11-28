@@ -126,6 +126,7 @@ const MENU = [
         ],
         addons: [
           { id: "berries", label: "Berry Compote", price: 30, available: true },
+          { id: "bitterorange", label: "Bitter Orange Compote", price: 30, available: true },
           { id: "Mango", label: "Mango Jelly", price: 30, available: true },
         ],
       },
@@ -142,12 +143,9 @@ const MENU = [
           { id: "Large", label: "Celebration", delta: 400, available: false },
         ],
         addons: [
-          {
-            id: "Callets",
-            label: "Dark Chocolate Callets",
-            price: 50,
-            available: true,
-          },
+          {id: "Callets", label: "Dark Chocolate Callets", price: 50, available: true },
+          {id: "Ganche", label: "Spl Chocolate Ganache", price: 30, available: true} ,
+          
         ],
       },
       {
