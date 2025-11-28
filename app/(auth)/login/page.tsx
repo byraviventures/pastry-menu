@@ -1,19 +1,21 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { initializeApp, getApps } from 'firebase/app';
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { initializeApp, getApps } from "firebase/app";
 import {
   getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-} from 'firebase/auth';
+} from "firebase/auth";
 import { signIn } from "next-auth/react";
 
 // --- Your Firebase config (keep your values) ---
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAblvdRrLQws0bnXZIp1Jyv0e6A_7evBPA",
+  apiKey:
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
+    "AIzaSyAblvdRrLQws0bnXZIp1Jyv0e6A_7evBPA",
   authDomain: "pastry-menu-37666.firebaseapp.com",
   projectId: "pastry-menu-37666",
   storageBucket: "pastry-menu-37666.firebasestorage.app",
@@ -27,10 +29,10 @@ const auth = getAuth();
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [pwd, setPwd] = useState('');
-  const [error, setError] = useState('');
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [pwd, setPwd] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const canSubmit = useMemo(
@@ -39,30 +41,30 @@ export default function LoginPage() {
   );
 
   const handleSubmit = async () => {
-    setError('');
+    setError("");
     if (!canSubmit) return;
 
     setLoading(true);
     try {
-      if (mode === 'signin') {
+      if (mode === "signin") {
         await signInWithEmailAndPassword(auth, email.trim(), pwd);
       } else {
         await createUserWithEmailAndPassword(auth, email.trim(), pwd);
       }
 
-      // Session cookies for middleware & profile API (7 days), plus localStorage for UI
       const cleanedEmail = email.trim();
 
+      // keep your cookie-based session for middleware/profile API
       document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
       document.cookie = `userEmail=${encodeURIComponent(
         cleanedEmail
       )}; path=/; max-age=${60 * 60 * 24 * 7}`;
 
-      localStorage.setItem('userEmail', cleanedEmail);
+      localStorage.setItem("userEmail", cleanedEmail);
 
-      router.replace('/');
+      router.replace("/");
     } catch (e: any) {
-      setError(e?.message || 'Authentication failed');
+      setError(e?.message || "Authentication failed");
     } finally {
       setLoading(false);
     }
@@ -70,24 +72,24 @@ export default function LoginPage() {
 
   const handleGoogle = () => {
     signIn("google", {
-      callbackUrl: "/", // change to "/foh" or whatever if you want
+      callbackUrl: "/", // change to "/foh" etc if you prefer
     });
   };
 
   const handleApple = () => {
     signIn("apple", {
-      callbackUrl: "/", // change to "/foh" or whatever if you want
+      callbackUrl: "/",
     });
   };
 
   const resetPassword = async () => {
-    setError('');
-    if (!email) return setError('Enter your email first');
+    setError("");
+    if (!email) return setError("Enter your email first");
     try {
       await sendPasswordResetEmail(auth, email.trim());
-      setError('Password reset link sent to your email.');
+      setError("Password reset link sent to your email.");
     } catch (e: any) {
-      setError(e?.message || 'Could not send reset email');
+      setError(e?.message || "Could not send reset email");
     }
   };
 
@@ -98,8 +100,9 @@ export default function LoginPage() {
         <img
           src="/bg"
           onError={(e) => {
-            (e.currentTarget.parentElement as HTMLElement).style.background = '#f3e7e9';
-            e.currentTarget.style.display = 'none';
+            (e.currentTarget.parentElement as HTMLElement).style.background =
+              "#f3e7e9";
+            e.currentTarget.style.display = "none";
           }}
           alt=""
           className="w-full h-full object-cover"
@@ -128,12 +131,12 @@ export default function LoginPage() {
           </div>
 
           <h1 className="text-xl font-semibold mb-1 text-[#121146]">
-            {mode === 'signin' ? 'Welcome back' : 'Create an account'}
+            {mode === "signin" ? "Welcome back" : "Create an account"}
           </h1>
           <p className="text-sm text-gray-600 mb-5">
-            {mode === 'signin'
-              ? 'Sign in with your email and password.'
-              : 'Sign up to start ordering.'}
+            {mode === "signin"
+              ? "Sign in with your email and password."
+              : "Sign up to start ordering."}
           </p>
 
           {/* Email / password block */}
@@ -153,11 +156,7 @@ export default function LoginPage() {
               className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg-white/70"
             />
 
-            {error && (
-              <div className="text-[#121146] text-sm">
-                {error}
-              </div>
-            )}
+            {error && <div className="text-[#121146] text-sm">{error}</div>}
 
             <button
               onClick={handleSubmit}
@@ -165,24 +164,24 @@ export default function LoginPage() {
               className="w-full py-2 rounded-xl bg-[#121146] text-[#D9D9DE] hover:opacity-95 disabled:opacity-60"
             >
               {loading
-                ? mode === 'signin'
-                  ? 'Signing in…'
-                  : 'Creating account…'
-                : mode === 'signin'
-                ? 'Sign in'
-                : 'Sign up'}
+                ? mode === "signin"
+                  ? "Signing in…"
+                  : "Creating account…"
+                : mode === "signin"
+                ? "Sign in"
+                : "Sign up"}
             </button>
 
             <div className="flex items-center justify-between text-sm">
               <button
                 onClick={() =>
-                  setMode(mode === 'signin' ? 'signup' : 'signin')
+                  setMode(mode === "signin" ? "signup" : "signin")
                 }
                 className="underline text-[#121146]"
               >
-                {mode === 'signin'
-                  ? 'Create account'
-                  : 'Have an account? Sign in'}
+                {mode === "signin"
+                  ? "Create account"
+                  : "Have an account? Sign in"}
               </button>
               <button
                 onClick={resetPassword}
@@ -214,11 +213,7 @@ export default function LoginPage() {
               onClick={handleGoogle}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-100 text-sm text-gray-800"
             >
-              <img
-                src="/icons/google.svg"
-                alt=""
-                className="w-4 h-4"
-              />
+              <img src="/icons/google.svg" alt="" className="w-4 h-4" />
               <span>Continue with Google</span>
             </button>
 
@@ -227,11 +222,7 @@ export default function LoginPage() {
               onClick={handleApple}
               className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-black bg-black text-sm text-white hover:bg-[#111]"
             >
-              <img
-                src="/icons/apple.svg"
-                alt=""
-                className="w-4 h-4 invert"
-              />
+              <img src="/icons/apple.svg" alt="" className="w-4 h-4 invert" />
               <span>Continue with Apple</span>
             </button>
           </div>
