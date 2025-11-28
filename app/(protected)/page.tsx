@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect } from "react";
+import { signOut } from "next-auth/react";
 
 // === Site Settings (you can use these later in UI if you want) ============
 const SITE = {
@@ -200,11 +201,18 @@ function Header({
     setActiveSection((prev) => (prev === section ? null : section));
   };
 
-  const logout = () => {
+ const logout = () => {
+    // Clear your custom cookies and local storage
     localStorage.removeItem("userEmail");
-    document.cookie = "userEmail=; Max-Age=0; path=/;"; // clear cookie
+
+    document.cookie = "userEmail=; Max-Age=0; path=/;";
     document.cookie = "userAuth=; Max-Age=0; path=/;";
-    window.location.href = "/login";
+    document.cookie = "userPhone=; Max-Age=0; path=/;";
+
+    // Tell NextAuth to clear its own session cookie
+    signOut({
+      callbackUrl: "/login", // Send user to login page after logout
+    });
   };
 
   return (

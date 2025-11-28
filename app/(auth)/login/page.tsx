@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { initializeApp, getApps } from "firebase/app";
 import {
@@ -9,9 +9,9 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
 } from "firebase/auth";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 
-// --- Your Firebase config (keep your values) ---
+// --- Your Firebase config ---
 const firebaseConfig = {
   apiKey:
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
@@ -29,6 +29,26 @@ const auth = getAuth();
 
 export default function LoginPage() {
   const router = useRouter();
+
+  // ✅ Watch NextAuth session (for Google / Apple)
+  const { data: session, status } = useSession();
+
+  // ✅ When Google/Apple login succeeds, set userAuth + userEmail cookies
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.email) {
+      const cleanedEmail = session.user.email;
+
+      document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
+      document.cookie = `userEmail=${encodeURIComponent(
+        cleanedEmail
+      )}; path=/; max-age=${60 * 60 * 24 * 7}`;
+
+      localStorage.setItem("userEmail", cleanedEmail);
+
+      router.replace("/"); // go to product page
+    }
+  }, [status, session, router]);
+
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
@@ -54,7 +74,7 @@ export default function LoginPage() {
 
       const cleanedEmail = email.trim();
 
-      // keep your cookie-based session for middleware/profile API
+      // same cookie logic as before
       document.cookie = `userAuth=1; path=/; max-age=${60 * 60 * 24 * 7}`;
       document.cookie = `userEmail=${encodeURIComponent(
         cleanedEmail
@@ -72,13 +92,13 @@ export default function LoginPage() {
 
   const handleGoogle = () => {
     signIn("google", {
-      callbackUrl: "/", // change to "/foh" etc if you prefer
+      callbackUrl: "/login", // come back to login, then effect runs & redirects
     });
   };
 
   const handleApple = () => {
     signIn("apple", {
-      callbackUrl: "/",
+      callbackUrl: "/login",
     });
   };
 
@@ -146,7 +166,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg-white/70"
+              className="w-full px-3 py-2 text-[#121146] rounded-xl border border-[#121146] bg:white/70 bg-white/70"
             />
             <input
               type="password"
