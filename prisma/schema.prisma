@@ -9,75 +9,68 @@ datasource db {
 }
 
 model Customer {
-  id        Int      @id @default(autoincrement())
-  name      String
-  phone     String   @unique
-  email     String?  @unique
-  orders    Order[]
-  createdAt DateTime @default(now())
-}
-
-model Product {
-  id          Int      @id @default(autoincrement())
-  name        String
-  slug        String   @unique
-  basePrice   Int      // rupees; use paise if you prefer later
-  category    String?
-  isAvailable Boolean  @default(true)
-  isSignature Boolean  @default(false)
-  isHidden    Boolean  @default(false)
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                Int      @id @default(autoincrement())
+  name              String
+  phone             String
+  email             String? // optional
+  apartment         String? // new
+  door              String? // new
+  instagram         String? // new
+  whatsappCommunity String? // new
+  additional        String? // new - use JSON or String depending on needs
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  orders            Order[] // if you have Order relation
 }
 
 model Order {
-  id             Int         @id @default(autoincrement())
-  customer       Customer    @relation(fields: [customerId], references: [id])
+  id             Int            @id @default(autoincrement())
+  customer       Customer       @relation(fields: [customerId], references: [id])
   customerId     Int
-  status         OrderStatus @default(PENDING)
+  status         OrderStatus    @default(PENDING)
   fulfilmentMode FulfilmentMode
   timeSlot       String
   paymentMethod  PaymentMethod
-  paymentStatus  PaymentStatus @default(PENDING)
+  paymentStatus  PaymentStatus  @default(PENDING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime?      @updatedAt
 
-  door           String?
-  
-  addressLine1   String?
-  addressLine2   String?
-  city           String?
-  pin            String?
-  apartment      String?
+  door String?
 
-  subtotal       Int      // store in paise if you want; here: rupees
-  discount       Int      @default(0)
-  total          Int
-  promoCode      String?
+  addressLine1 String?
+  addressLine2 String?
+  city         String?
+  pin          String?
+  apartment    String?
 
-  items          OrderItem[]
-  createdAt      DateTime @default(now())
+  subtotal  Int // store in paise if you want; here: rupees
+  discount  Int     @default(0)
+  total     Int
+  promoCode String?
+
+  items OrderItem[]
 }
 
 model OrderItem {
-  id           Int   @id @default(autoincrement())
-  order        Order @relation(fields: [orderId], references: [id])
-  orderId      Int
+  id      Int   @id @default(autoincrement())
+  order   Order @relation(fields: [orderId], references: [id])
+  orderId Int
 
   productId    String
   productName  String
   variantLabel String?
-  addonsJson   String   // JSON string of addons
-  unitPrice    Int      // for ONE item with addons/variant
+  addonsJson   String // JSON string of addons
+  unitPrice    Int // for ONE item with addons/variant
   quantity     Int
   lineTotal    Int
 }
 
 model PromoCode {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
   description String?
   type        PromoType // FLAT or PERCENT
-  value       Int       // flat amount or percent
+  value       Int // flat amount or percent
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
 }
