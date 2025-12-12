@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
 }
 
 datasource db {
@@ -11,16 +11,16 @@ datasource db {
 model Customer {
   id                Int      @id @default(autoincrement())
   name              String
-  phone             String
-  email             String? // optional
-  apartment         String? // new
-  door              String? // new
-  instagram         String? // new
-  whatsappCommunity String? // new
-  additional        String? // new - use JSON or String depending on needs
+  phone             String  @unique
+  email             String?
+  apartment         String?
+  door              String?
+  instagram         String?
+  whatsappCommunity String?
+  additional        String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  orders            Order[] // if you have Order relation
+  orders            Order[] // relation back to orders
 }
 
 model Order {
@@ -32,8 +32,6 @@ model Order {
   timeSlot       String
   paymentMethod  PaymentMethod
   paymentStatus  PaymentStatus  @default(PENDING)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime?      @updatedAt
 
   door String?
 
@@ -48,7 +46,22 @@ model Order {
   total     Int
   promoCode String?
 
-  items OrderItem[]
+  items     OrderItem[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime?   @updatedAt
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  basePrice   Int
+  category    String?
+  isAvailable Boolean  @default(true)
+  isSignature Boolean  @default(false)
+  isHidden    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model OrderItem {

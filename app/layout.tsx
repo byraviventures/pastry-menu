@@ -18,20 +18,11 @@ export const metadata: Metadata = {
   description: "Order direct & save fees",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {/* ✅ Session provider wraps the whole app */}
-        <RootSessionProvider>
-          {children}
-        </RootSessionProvider>
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <RootSessionProvider>{children}</RootSessionProvider>
       </body>
     </html>
   );

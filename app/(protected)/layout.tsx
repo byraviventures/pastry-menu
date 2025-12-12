@@ -2,33 +2,27 @@
 import React from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { signOut } from "next-auth/react"
 
-export default async function ProtectedLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  // In your Next version, cookies() is async -> we must await it
+export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-
-  // 1) Your custom auth cookies (email/password or phone)
-  const hasLocalAuth =
+  const authed =
     cookieStore.get("userAuth")?.value === "1" ||
     Boolean(cookieStore.get("userPhone")?.value);
 
-  // 2) NextAuth’s own session cookie (for Google / Apple)
-  // One of these names will exist, depending on HTTPS / dev
-  const hasNextAuthSession =
-    Boolean(cookieStore.get("next-auth.session-token")) ||
-    Boolean(cookieStore.get("__Secure-next-auth.session-token"));
-
-  const authed = hasLocalAuth || hasNextAuthSession;
-
-  // If NOT logged in → send to /login
   if (!authed) {
     redirect("/login");
   }
+  const logout = () => {
+  localStorage.removeItem("userEmail");
+  document.cookie = "userEmail=; Max-Age=0; path=/;";
+  document.cookie = "userAuth=; Max-Age=0; path=/;";
+  document.cookie = "userPhone=; Max-Age=0; path=/;";
 
-  // If logged in → render the actual page
+  signOut({
+    callbackUrl: "/login",
+  });
+  };
+
   return <>{children}</>;
 }
